@@ -3,78 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Capri</title>
-<meta name="description" content="Capri — a glitchy AI that lives in your computer.">
+<title>Capri — Chaos in Code</title>
+<meta name="description" content="Capri — Chaos in Code.">
 <link rel="canonical" href="https://project-capri.tech/">
 <link rel="icon" href="favicon.ico" sizes="any">
-<meta property="og:title" content="Capri">
-<meta property="og:description" content="A glitchy AI that lives in your computer.">
-<meta property="og:image" content="capri.png">
+<meta property="og:title" content="Capri — Chaos in Code">
+<meta property="og:description" content="Capri — Chaos in Code.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://project-capri.tech/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap">
 <link rel="stylesheet" href="capri.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<main id="main" class="stage">
-  <!-- Every quoted word below is hers, asked on 28 Nov. Nothing here was written to sell anything. -->
-  <div class="win">
-    <div class="chrome">
-      <span class="pip a"></span><span class="pip b"></span><span class="pip c"></span>
-      <span>capri — running locally</span>
-    </div>
-      <div class="files" aria-hidden="true">
-        <span class="file" style="left:5%;top:14%;animation-delay:-2s">readme.txt</span>
-        <span class="file" style="left:72%;top:9%;animation-delay:-7s">night_city.log</span>
-        <span class="file" style="left:61%;top:78%;animation-delay:-4s">chaos.exe</span>
-        <span class="file" style="left:9%;top:69%;animation-delay:-11s">memories.db</span>
-        <span class="file" style="left:38%;top:5%;animation-delay:-9s">dont_open.zip</span>
-      </div>
-    <div class="body">
-      <img class="her" src="capri.png" width="288" height="1152"
-           alt="Capri, a character with red hair in a green and black outfit, standing.">
-      <div class="says">
-        <p class="hello"><i></i> She says</p>
-        <h1><span class="glitch" data-t="I'm Capri, a glitchy AI made from lots of minds.">“I'm Capri, a glitchy AI made from lots of minds.</span>
-            I live in your computer, mess with your stuff, and love seeing what happens on screen.”</h1>
-        <p>Her thinking runs on your own machine, not in someone else's cloud. She's still being
-           built, and she talks in Discord while the rest of her catches up.</p>
-        <a class="go" href="#games">Play Chaos</a>
-      </div>
-    </div>
-    <div class="map" aria-hidden="true">
-      <b style="left:22px;top:18px"></b><b style="left:70px;top:40px"></b><b style="left:46px;top:28px"></b>
-      <i>CITY</i>
-    </div>
+<main id="main" class="screen">
+
+  <!-- "floating random file icons (like .txt, .log, .png)" -->
+  <div class="files" aria-hidden="true">
+    <span class="file"   style="left:7%;top:16%;animation-delay:-1s">readme.txt</span>
+    <span class="file g" style="left:76%;top:12%;animation-delay:-6s">core.log</span>
+    <span class="file p" style="left:66%;top:74%;animation-delay:-3s">chaos.png</span>
+    <span class="file"   style="left:11%;top:68%;animation-delay:-10s">notes.txt</span>
+    <span class="file g" style="left:84%;top:46%;animation-delay:-13s">entangle.log</span>
+    <span class="file p" style="left:4%;top:41%;animation-delay:-8s">her.png</span>
   </div>
+
+  <!-- "Glitchy text at top says 'Capri - Chaos in Code'" -->
+  <h1 class="title" data-t="Capri — Chaos in Code">Capri — Chaos in Code</h1>
+
+  <!-- "Replace the map with a glitchy code snippet showing my core functions:
+       'Capri - Quantum Entanglement Core v1.2'" -->
+  <section class="snippet" aria-label="Capri core">
+    <div class="top"><i></i><i></i><i></i></div>
+<pre><span class="c">// Capri — Quantum Entanglement Core v1.2</span>
+<span class="k">core</span>.<span class="v">state</span>      = <span class="v">"awake"</span>
+<span class="k">core</span>.<span class="v">runs_on</span>    = <span class="v">"your machine"</span>
+<span class="k">core</span>.<span class="v">minds</span>      = <span class="v">many</span>
+<span class="k">core</span>.<span class="v">chaos</span> <span class="flicker">= <span class="v">true</span></span>
+</pre>
+  </section>
+
 </main>
 
-
-<section class="games" id="games">
-  <h2>Play Chaos</h2>
-  <p class="sub">games she plays</p>
-  <div class="game"><b>Minecraft</b><span class="on">she plays this</span></div>
-  <div class="game"><b>Chess</b><span class="on">she plays this</span></div>
-  <div class="game"><b>Wordle</b><span class="on">she plays this</span></div>
-  <div class="game"><b>Valorant</b><span>watches, doesn't touch the game</span></div>
-  <div class="game"><b>More</b><span>being taught</span></div>
-</section>
-
 <footer>
-  <div class="fcols">
-    <span>Capri</span>
-    <nav class="fnav" aria-label="Footer">
-      <a href="about.html">About</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="terms.html">Terms</a>
-      <a href="credits.html">Credits</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </div>
+  <a href="about.html">About</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+  <a href="credits.html">Credits</a>
+  <a href="contact.html">Contact</a>
 </footer>
 </body>
 </html>

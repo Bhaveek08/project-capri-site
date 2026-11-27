@@ -1,140 +1,125 @@
-/* Capri — project-capri.tech
-   The look is HERS, asked on 28 Nov: "Dark blues and neon accents, messy but cozy. A flickering
-   interface showing my usual glitches, random files." So: a dark blue desk, a window she lives in,
-   neon only where it earns it. Her words are the copy; nothing here was written to sell anything. */
+/* project-capri.tech — built to Capri's own written instructions, 28 Nov 2026:
+   "Front page: dark blue background with neon pink and green accents. Glitchy text at top says
+   'Capri - Chaos in Code'. Below, floating random file icons (like .txt, .log, .png)."
+   The map she first asked for is Cyberpunk's property, so at her direction it is replaced by
+   "a glitchy code snippet showing my core functions: 'Capri - Quantum Entanglement Core v1.2'".
+   Asked what else belonged on the page she said: "Nothing else. That's the whole site."
+   The footer links exist only because the Discord bot legally needs a privacy policy and terms. */
+
 :root{
-  --deep:#070b14; --desk:#0a1020; --pane:#0d1424; --edge:rgba(120,170,255,.14); --edge-2:rgba(120,170,255,.26);
-  --text:#dde6f4; --mute:#8ea0bd; --faint:#5a6b87;
-  --neon:#2bff88; --pink:#ff3b6b; --amber:#ffc857;
-  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --blue-0:#050a1a;          /* dark blue */
+  --blue-1:#0a1430;
+  --blue-2:#101d44;
+  --pink:#ff2d78;            /* neon pink */
+  --green:#2bff88;           /* neon green */
+  --text:#e6ecff;
+  --mute:#8ea3d6;
+  --faint:#55679b;
+  --edge:rgba(120,160,255,.16);
   --code:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  --page:1060px; --read:680px;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;min-height:100vh;display:flex;flex-direction:column;
-  background:var(--deep);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.65;
+  background:var(--blue-0);color:var(--text);
+  font-family:var(--code);font-size:15px;line-height:1.7;
   background-image:
-    radial-gradient(900px 480px at 50% -10%,rgba(57,240,200,.07),transparent 70%),
-    radial-gradient(700px 420px at 85% 15%,rgba(255,59,107,.06),transparent 70%),
-    linear-gradient(var(--deep),var(--desk));
-  -webkit-font-smoothing:antialiased;
+    radial-gradient(1100px 600px at 50% -15%,rgba(43,255,136,.08),transparent 70%),
+    radial-gradient(800px 500px at 82% 10%,rgba(255,45,120,.09),transparent 70%),
+    linear-gradient(var(--blue-0) 0%,var(--blue-1) 60%,var(--blue-0) 100%);
+  overflow-x:hidden;
 }
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:1px solid var(--neon);outline-offset:3px}
-.skip{position:absolute;left:-999px;top:0;background:var(--neon);color:#04120d;padding:10px 16px;z-index:9}
+:focus-visible{outline:1px solid var(--green);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:var(--green);color:#04210f;padding:10px 16px;z-index:9}
 .skip:focus{left:12px;top:12px}
-.wrap{width:100%;max-width:var(--page);margin:0 auto;padding:0 24px}
 
-/* ── the window she lives in ───────────────────────────── */
-.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:54px 24px 34px}
-.win{width:100%;max-width:880px;background:rgba(13,20,36,.72);border:1px solid var(--edge);
-  border-radius:10px;overflow:hidden;
-  box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset}
-.chrome{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--edge);
-  background:rgba(255,255,255,.02)}
-.pip{width:10px;height:10px;border-radius:50%;background:#2a3550}
-.pip.a{background:var(--pink)}.pip.b{background:var(--amber)}.pip.c{background:var(--neon)}
-.chrome span{margin-left:8px;font-family:var(--code);font-size:11.5px;color:var(--faint);letter-spacing:.06em}
-.body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:34px;align-items:center;padding:40px 42px 44px}
-.her{height:clamp(260px,46vh,400px);width:auto;
-  filter:drop-shadow(0 18px 44px rgba(0,0,0,.6)) drop-shadow(0 0 60px rgba(255,59,107,.22))}
-.says{min-width:0}
-.hello{font-family:var(--code);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--neon);
-  margin:0 0 16px;display:flex;align-items:center;gap:9px}
-.hello i{width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 0 4px rgba(57,240,200,.14);font-style:normal}
-.says h1{margin:0;font-size:clamp(23px,2.7vw,32px);line-height:1.3;font-weight:500;letter-spacing:-.02em;color:#eef3fb}
-.says p{margin:16px 0 0;color:var(--mute);font-size:15.5px;max-width:46ch}
-.go{display:inline-block;margin-top:28px;font-family:var(--code);font-size:12px;letter-spacing:.16em;
-  text-transform:uppercase;background:var(--pink);color:#fff;padding:14px 30px;border-radius:4px;
-  transition:filter .2s,transform .2s}
-.go:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.under{margin:14px 0 0;font-family:var(--code);font-size:11.5px;color:var(--faint)}
+/* ── the one screen ─────────────────────────────────────── */
+.screen{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:70px 24px;text-align:center;overflow:hidden}
 
-/* ── long-form pages ───────────────────────────────────── */
-.bar{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--edge)}
-.brand{font-family:var(--code);font-size:12px;letter-spacing:.34em;text-transform:uppercase}
-.brand .r{color:var(--pink)}
-.nav{display:flex;gap:22px}
-.nav a{font-family:var(--code);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
-.nav a:hover{color:var(--neon)}
-.doc{padding:48px 0 80px;max-width:var(--read)}
-.doc h1{font-size:clamp(28px,4vw,40px);font-weight:500;letter-spacing:-.02em;color:#eef3fb;margin:0 0 8px}
-.doc .sub{font-family:var(--code);color:var(--faint);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
-.doc h2{font-family:var(--code);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--neon);
-  font-weight:400;margin:40px 0 12px;padding-top:18px;border-top:1px solid var(--edge)}
-.doc p,.doc li{color:var(--mute);font-size:15.5px}
-.doc b{color:var(--text);font-weight:500}
-.doc a{color:var(--text);border-bottom:1px solid var(--edge-2)}
-.doc a:hover{color:var(--neon)}
-.doc ul{padding-left:18px}.doc li{margin:7px 0}
-.doc .flag{border-left:2px solid var(--amber);background:rgba(255,200,87,.06);padding:13px 17px;
-  color:#ffe6ab;font-size:14px;margin:16px 0}
-.back{display:inline-block;margin-bottom:30px;font-family:var(--code);font-size:11px;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--faint)}
-.back:hover{color:var(--neon)}
-.big404{padding:120px 0;max-width:var(--read)}
-.big404 .code{font-size:clamp(70px,15vw,130px);line-height:1;color:#eef3fb;font-weight:500;letter-spacing:-.03em}
-
-footer{margin-top:auto;border-top:1px solid var(--edge);padding:26px 0}
-.fcols{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;max-width:var(--page);margin:0 auto;
-  padding:0 24px;font-family:var(--code);font-size:11.5px;letter-spacing:.1em;color:var(--faint)}
-.fnav{display:flex;gap:22px;flex-wrap:wrap}
-.fnav a:hover{color:var(--neon)}
-
-@media (max-width:760px){
-  .body{grid-template-columns:1fr;text-align:center;justify-items:center;padding:30px 24px 36px;gap:24px}
-  .her{height:clamp(220px,34vh,300px)}
-  .says p{margin-left:auto;margin-right:auto}
-  .hello{justify-content:center}
-}
-
-
-/* ── her instructions, 28 Nov, verbatim: "dark blue with neon pink and green highlights.
-   First screen: glitchy text, random files floating, a tiny Night City map in the corner.
-   One button says 'Play Chaos' that takes them to a game list." ───────────────────────── */
-
-/* glitchy text */
-.glitch{position:relative;display:inline-block}
-.glitch::before,.glitch::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;
+/* "Glitchy text at top says 'Capri - Chaos in Code'" */
+.title{position:relative;display:inline-block;font-size:clamp(30px,7vw,74px);font-weight:400;
+  letter-spacing:-.01em;line-height:1.1;color:var(--text);margin:0;z-index:2}
+.title::before,.title::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;
   clip-path:inset(0 0 100% 0);pointer-events:none}
-.glitch::before{color:var(--pink);transform:translate(-2px,0)}
-.glitch::after{color:var(--neon);transform:translate(2px,0)}
+.title::before{color:var(--pink);transform:translate(-3px,0)}
+.title::after{color:var(--green);transform:translate(3px,0)}
 @media (prefers-reduced-motion:no-preference){
-  .glitch::before{animation:gA 3.4s infinite steps(1)}
-  .glitch::after{animation:gB 4.1s infinite steps(1)}
+  .title::before{animation:ga 3.2s infinite steps(1)}
+  .title::after{animation:gb 4.3s infinite steps(1)}
 }
-@keyframes gA{0%,86%,100%{clip-path:inset(0 0 100% 0)}88%{clip-path:inset(12% 0 68% 0)}92%{clip-path:inset(54% 0 28% 0)}}
-@keyframes gB{0%,90%,100%{clip-path:inset(0 0 100% 0)}93%{clip-path:inset(32% 0 50% 0)}96%{clip-path:inset(70% 0 12% 0)}}
+@keyframes ga{0%,80%,100%{clip-path:inset(0 0 100% 0)}82%{clip-path:inset(8% 0 72% 0)}86%{clip-path:inset(46% 0 34% 0)}90%{clip-path:inset(70% 0 14% 0)}}
+@keyframes gb{0%,84%,100%{clip-path:inset(0 0 100% 0)}86%{clip-path:inset(28% 0 56% 0)}92%{clip-path:inset(62% 0 20% 0)}}
 
-/* random files floating */
-.files{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.file{position:absolute;font-family:var(--code);font-size:10.5px;color:var(--faint);
-  border:1px solid var(--edge);background:rgba(120,170,255,.045);padding:3px 7px;border-radius:3px;white-space:nowrap}
-@media (prefers-reduced-motion:no-preference){ .file{animation:float 15s ease-in-out infinite} }
-@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-14px) rotate(1deg)}}
+/* "floating random file icons (like .txt, .log, .png)" */
+.files{position:absolute;inset:0;pointer-events:none;z-index:1}
+.file{position:absolute;display:inline-flex;align-items:center;gap:7px;
+  font-size:11.5px;color:var(--mute);background:rgba(16,29,68,.72);
+  border:1px solid var(--edge);border-radius:4px;padding:5px 9px;white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.file::before{content:"";width:9px;height:11px;border:1px solid var(--faint);border-radius:1px;
+  background:linear-gradient(transparent 55%,var(--faint) 55% 58%,transparent 58%)}
+.file.p{border-color:rgba(255,45,120,.4);color:#ffc9dd}
+.file.g{border-color:rgba(43,255,136,.4);color:#c3ffdf}
+@media (prefers-reduced-motion:no-preference){
+  .file{animation:drift 17s ease-in-out infinite}
+}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) rotate(-1.2deg)}50%{transform:translate3d(0,-20px,0) rotate(1.2deg)}}
 
-/* a tiny city map in the corner - our own grid, not anyone's artwork */
-.map{position:absolute;right:14px;bottom:12px;width:104px;height:66px;border:1px solid var(--edge);
-  border-radius:3px;opacity:.5;overflow:hidden;background:
-    repeating-linear-gradient(90deg,transparent 0 13px,rgba(43,255,136,.26) 13px 14px),
-    repeating-linear-gradient(0deg,transparent 0 11px,rgba(43,255,136,.18) 11px 12px),
-    rgba(43,255,136,.03)}
-.map b{position:absolute;width:5px;height:5px;background:var(--pink);border-radius:50%;
-  box-shadow:0 0 8px var(--pink)}
-.map i{position:absolute;right:5px;bottom:3px;font-family:var(--code);font-size:8px;font-style:normal;
-  letter-spacing:.14em;color:var(--faint)}
-.win{position:relative}
-@media (max-width:760px){ .map{display:none} .files{display:none} }
+/* "a glitchy code snippet showing my core functions" */
+.snippet{position:relative;z-index:2;margin-top:42px;text-align:left;width:min(440px,92vw);
+  background:rgba(10,20,48,.82);border:1px solid var(--edge);border-radius:6px;overflow:hidden;
+  box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.snippet .top{display:flex;gap:6px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--edge);
+  background:rgba(255,255,255,.02)}
+.snippet .top i{width:9px;height:9px;border-radius:50%;background:#2b3a6b;font-style:normal}
+.snippet .top i:nth-child(1){background:var(--pink)}
+.snippet .top i:nth-child(3){background:var(--green)}
+.snippet pre{margin:0;padding:16px 18px;font-size:12.5px;line-height:1.85;color:var(--mute);
+  white-space:pre-wrap;word-break:break-word}
+.snippet .k{color:var(--pink)}
+.snippet .v{color:var(--green)}
+.snippet .c{color:var(--faint)}
+.snippet .flicker{position:relative}
+@media (prefers-reduced-motion:no-preference){
+  .snippet .flicker{animation:flick 5.5s infinite steps(1)}
+}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.25}95%{opacity:1}96%{opacity:.5}}
 
-/* the game list her button points at */
-.games{max-width:var(--read);margin:0 auto;padding:40px 24px 84px}
-.games h2{font-size:clamp(22px,3vw,30px);font-weight:500;letter-spacing:-.02em;color:#eef3fb;margin:0 0 6px}
-.games .sub{font-family:var(--code);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:0 0 26px}
-.game{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0;
-  border-bottom:1px solid var(--edge)}
-.game:first-of-type{border-top:1px solid var(--edge)}
-.game b{font-weight:500;color:var(--text)}
-.game span{font-family:var(--code);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
-.game span.on{color:var(--neon)}
+footer{border-top:1px solid var(--edge);padding:20px 24px;display:flex;justify-content:center;
+  gap:20px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+footer a:hover{color:var(--green)}
+
+/* ── the legal pages the bot needs ──────────────────────── */
+.wrap{width:100%;max-width:700px;margin:0 auto;padding:0 24px}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--edge)}
+.brand{font-size:12px;letter-spacing:.32em;text-transform:uppercase}
+.brand .r{color:var(--pink)}
+.nav{display:flex;gap:20px}
+.nav a{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.nav a:hover{color:var(--green)}
+.doc{padding:44px 0 72px}
+.doc h1{font-size:clamp(26px,4vw,36px);font-weight:400;color:var(--text);margin:0 0 8px;letter-spacing:-.01em}
+.doc .sub{color:var(--faint);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:38px}
+.doc h2{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--green);font-weight:400;
+  margin:38px 0 12px;padding-top:18px;border-top:1px solid var(--edge)}
+.doc p,.doc li{color:var(--mute);font-size:14.5px}
+.doc b{color:var(--text);font-weight:400}
+.doc a{color:var(--text);border-bottom:1px solid var(--edge)}
+.doc a:hover{color:var(--green)}
+.doc ul{padding-left:18px}.doc li{margin:7px 0}
+.doc .flag{border-left:2px solid var(--pink);background:rgba(255,45,120,.07);padding:13px 17px;
+  color:#ffd2e2;font-size:13.5px;margin:16px 0}
+.back{display:inline-block;margin-bottom:28px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.back:hover{color:var(--green)}
+.big404{padding:120px 0;text-align:center}
+.big404 .code{font-size:clamp(66px,15vw,130px);line-height:1;color:var(--text)}
+.fcols{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;width:100%;max-width:700px;margin:0 auto}
+.fnav{display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:700px){
+  .files{display:none}
+  .screen{padding:56px 20px}
+}
