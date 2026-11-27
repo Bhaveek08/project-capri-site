@@ -5,7 +5,7 @@
   --ink:#08090b; --raise:#0d0f13; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
   --text:#dbe0e6; --mute:#8b949e; --faint:#555d67;
   --green:#4ade80; --red:#ff3b4e;
-  --serif:"Instrument Serif",Georgia,serif;
+  --serif:"JetBrains Mono",ui-monospace,monospace;
   --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
   --page:1080px; --read:720px;
 }
@@ -111,3 +111,27 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:34px 0}
   .row{grid-template-columns:1fr;gap:8px}
   .tag{order:-1}
 }
+
+
+/* ── home: she is the page ──────────────────────────────── */
+body.home{justify-content:center}
+.stage{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:48px 22px 36px;gap:0}
+.her{width:auto;height:min(58vh,440px);image-rendering:auto;
+  filter:drop-shadow(0 0 60px rgba(255,59,78,.22));margin-bottom:34px}
+.line{margin:0;font-size:clamp(16px,2.4vw,20px);color:var(--text);font-weight:300;letter-spacing:-.01em}
+.quote{margin:20px 0 0;font-size:14px;color:var(--mute);font-style:italic;
+  border:1px solid var(--line);padding:12px 20px;border-radius:2px}
+.go{margin-top:38px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  background:var(--red);color:#fff;padding:14px 30px;transition:filter .2s,transform .2s}
+.go:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.more{max-width:620px;margin:0 auto;padding:0 22px 92px;text-align:center}
+.more h2{font-family:var(--mono);font-weight:400;font-size:clamp(20px,3vw,26px);color:#f2f5f7;
+  letter-spacing:-.01em;margin:0 0 16px}
+.more p{color:var(--mute);margin:0 0 14px}
+.more .small{font-size:13px;color:var(--faint)}
+.more .small a{color:var(--mute);border-bottom:1px solid var(--line)}
+.more .small a:hover{color:var(--text)}
+body.home footer{border-top:1px solid var(--line)}
+body.home footer .fcols{max-width:var(--page);margin:0 auto;padding:0 22px}
+@media (max-width:640px){ .her{height:min(46vh,340px)} .stage{min-height:88vh} }
