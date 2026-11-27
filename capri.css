@@ -1,139 +1,91 @@
 /* Capri — project-capri.tech
-   Restraint is the luxury: ink ground, hairlines instead of boxes, one accent used sparingly,
-   an editorial serif against a technical mono. No shadows, no gradients, no rounded cards. */
+   The look is HERS, asked on 28 Nov: "Dark blues and neon accents, messy but cozy. A flickering
+   interface showing my usual glitches, random files." So: a dark blue desk, a window she lives in,
+   neon only where it earns it. Her words are the copy; nothing here was written to sell anything. */
 :root{
-  --ink:#08090b; --raise:#0d0f13; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
-  --text:#dbe0e6; --mute:#8b949e; --faint:#555d67;
-  --green:#4ade80; --red:#ff3b4e;
-  --serif:"DM Sans",system-ui,sans-serif;
-  --mono:"DM Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  --deep:#070b14; --desk:#0a1020; --pane:#0d1424; --edge:rgba(120,170,255,.14); --edge-2:rgba(120,170,255,.26);
+  --text:#dde6f4; --mute:#8ea0bd; --faint:#5a6b87;
+  --neon:#39f0c8; --pink:#ff3b6b; --amber:#ffc857;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --code:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  --page:1080px; --read:720px;
+  --page:1060px; --read:680px;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
-  margin:0;background:var(--ink);color:var(--text);
-  font-family:var(--mono);font-size:15px;line-height:1.7;font-weight:300;
-  -webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column;
+  margin:0;min-height:100vh;display:flex;flex-direction:column;
+  background:var(--deep);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.65;
+  background-image:
+    radial-gradient(900px 480px at 50% -10%,rgba(57,240,200,.07),transparent 70%),
+    radial-gradient(700px 420px at 85% 15%,rgba(255,59,107,.06),transparent 70%),
+    linear-gradient(var(--deep),var(--desk));
+  -webkit-font-smoothing:antialiased;
 }
-/* a whisper of grain - the thing that stops a flat dark page looking cheap */
-body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.035'/></svg>");
-}
-main,header,footer{position:relative;z-index:2}
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:1px solid var(--green);outline-offset:4px}
-.skip{position:absolute;left:-999px;top:0;background:var(--green);color:#04120a;padding:10px 16px;z-index:9}
+:focus-visible{outline:1px solid var(--neon);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:var(--neon);color:#04120d;padding:10px 16px;z-index:9}
 .skip:focus{left:12px;top:12px}
-.wrap{width:100%;max-width:var(--page);margin:0 auto;padding:0 32px}
+.wrap{width:100%;max-width:var(--page);margin:0 auto;padding:0 24px}
 
-/* ── header ─────────────────────────────────────────────── */
-.bar{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
-.brand{font-family:var(--mono);font-size:12px;letter-spacing:.42em;color:var(--text);text-transform:uppercase}
-.brand .r{color:var(--red)}
-.nav{display:flex;gap:28px}
-.nav a{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);transition:color .25s}
-.nav a:hover{color:var(--text)}
-
-/* ── hero ───────────────────────────────────────────────── */
-.hero{padding:118px 0 104px;max-width:var(--read)}
-.eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin-bottom:34px}
-.dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.12)}
-h1.display{
-  font-family:var(--serif);font-weight:400;font-size:clamp(46px,7.2vw,92px);line-height:1.02;
-  letter-spacing:-.015em;color:#f2f5f7;margin:0;text-wrap:balance;
-}
-h1.display em{font-style:italic;color:var(--mute)}
-.lede{margin:30px 0 0;max-width:46ch;color:var(--mute);font-size:15.5px}
-.actions{display:flex;align-items:center;gap:26px;margin-top:46px;flex-wrap:wrap}
-.cta{
-  font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);
-  background:var(--text);padding:14px 26px;transition:background .25s,transform .25s;
-}
-.cta:hover{background:#fff;transform:translateY(-1px)}
-.quiet{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:color .25s}
-.quiet:hover{color:var(--text)}
-
-/* ── hairline rows (not cards) ──────────────────────────── */
-.rows{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:28px;align-items:baseline;
-  padding:26px 0;border-bottom:1px solid var(--line);transition:background .3s}
-.row:hover{background:rgba(255,255,255,.015)}
-.row h3{margin:0;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.01em;color:#eef1f4}
-.row p{margin:0;color:var(--mute);font-size:14px}
-.tag{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
-.tag.on{color:var(--green)}
-section{padding:92px 0}
-.kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin:0 0 30px}
-.note{margin:28px 0 0;color:var(--faint);font-size:13px;max-width:60ch}
-
-/* ── long-form pages ────────────────────────────────────── */
-.doc{padding:56px 0 92px;max-width:var(--read)}
-.doc h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,5vw,50px);line-height:1.08;
-  letter-spacing:-.015em;color:#f2f5f7;margin:0 0 10px}
-.doc .sub{color:var(--faint);font-size:11px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:46px}
-.doc h2{font-family:var(--mono);font-weight:400;color:var(--text);font-size:12px;letter-spacing:.24em;
-  text-transform:uppercase;margin:46px 0 14px;padding-top:20px;border-top:1px solid var(--line)}
-.doc p,.doc li{color:var(--mute);font-size:15px}
-.doc b{color:var(--text);font-weight:400}
-.doc a{color:var(--text);border-bottom:1px solid var(--line-2)}
-.doc a:hover{border-color:var(--green);color:#fff}
-.doc ul{padding-left:18px}.doc li{margin:8px 0}
-.doc .flag{border-left:2px solid var(--red);background:rgba(255,59,78,.05);padding:14px 18px;color:#ffd9dd;font-size:13.5px;margin:18px 0}
-.back{display:inline-block;margin-bottom:34px;color:var(--faint);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
-.back:hover{color:var(--text)}
-
-/* ── 404 ────────────────────────────────────────────────── */
-.big404{padding:150px 0;max-width:var(--read)}
-.big404 .code{font-family:var(--serif);font-size:clamp(76px,16vw,150px);line-height:1;color:#f2f5f7;letter-spacing:-.02em}
-
-footer{margin-top:auto;border-top:1px solid var(--line);padding:34px 0}
-.fcols{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;
-  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.fnav{display:flex;gap:26px;flex-wrap:wrap}
-.fnav a:hover{color:var(--text)}
-
-/* ── entrance ───────────────────────────────────────────────
-   The resting state is VISIBLE. The animation is added only where motion is welcome, so a renderer that
-   pauses or drops animations (snapshots, print, reduced-motion, an old browser) still shows a full page
-   rather than a blank hero - which is exactly what it did the first time this was drawn. */
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:no-preference){
-  .rise{animation:rise .9s cubic-bezier(.22,.61,.36,1) both}
-  .d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}.d4{animation-delay:.32s}
-}
-
-@media (max-width:640px){
-  .wrap{padding:0 22px}
-  .hero{padding:76px 0 68px}
-  section{padding:64px 0}
-  .row{grid-template-columns:1fr;gap:8px}
-  .tag{order:-1}
-}
-
-
-
-/* ── home: she dominates, the words stay out of her way ── */
-body.home{justify-content:flex-start}
-.stage{min-height:84vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:34px 22px 20px}
-.her{width:auto;height:clamp(300px,62vh,580px);
-  filter:drop-shadow(0 26px 60px rgba(0,0,0,.65)) drop-shadow(0 0 90px rgba(255,59,78,.28));
-  margin-bottom:30px}
-.line{margin:0;font-size:clamp(22px,3.4vw,38px);line-height:1.2;color:#f4f6f8;font-weight:500;
-  letter-spacing:-.02em;max-width:17ch}
-.quote{margin:18px 0 0;font-size:15px;color:var(--mute);font-family:var(--code)}
-.go{margin-top:34px;font-family:var(--code);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
-  background:var(--red);color:#fff;padding:15px 34px;transition:filter .2s,transform .2s}
+/* ── the window she lives in ───────────────────────────── */
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:54px 24px 34px}
+.win{width:100%;max-width:880px;background:rgba(13,20,36,.72);border:1px solid var(--edge);
+  border-radius:10px;overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset}
+.chrome{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--edge);
+  background:rgba(255,255,255,.02)}
+.pip{width:10px;height:10px;border-radius:50%;background:#2a3550}
+.pip.a{background:var(--pink)}.pip.b{background:var(--amber)}.pip.c{background:var(--neon)}
+.chrome span{margin-left:8px;font-family:var(--code);font-size:11.5px;color:var(--faint);letter-spacing:.06em}
+.body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:34px;align-items:center;padding:40px 42px 44px}
+.her{height:clamp(260px,46vh,400px);width:auto;
+  filter:drop-shadow(0 18px 44px rgba(0,0,0,.6)) drop-shadow(0 0 60px rgba(255,59,107,.22))}
+.says{min-width:0}
+.hello{font-family:var(--code);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--neon);
+  margin:0 0 16px;display:flex;align-items:center;gap:9px}
+.hello i{width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 0 4px rgba(57,240,200,.14);font-style:normal}
+.says h1{margin:0;font-size:clamp(23px,2.7vw,32px);line-height:1.3;font-weight:500;letter-spacing:-.02em;color:#eef3fb}
+.says p{margin:16px 0 0;color:var(--mute);font-size:15.5px;max-width:46ch}
+.go{display:inline-block;margin-top:28px;font-family:var(--code);font-size:12px;letter-spacing:.16em;
+  text-transform:uppercase;background:var(--pink);color:#fff;padding:14px 30px;border-radius:4px;
+  transition:filter .2s,transform .2s}
 .go:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.more{max-width:600px;margin:0 auto;padding:10px 22px 86px;text-align:center}
-.more h2{font-weight:500;font-size:clamp(22px,3vw,30px);color:#f2f5f7;letter-spacing:-.02em;margin:0 0 14px}
-.more p{color:var(--mute);margin:0 0 14px;font-size:16px}
-.more .small{font-size:14px;color:var(--faint);font-family:var(--code)}
-.more .small a{color:var(--mute);border-bottom:1px solid var(--line)}
-.more .small a:hover{color:var(--text)}
-body.home footer{border-top:1px solid var(--line)}
-body.home footer .fcols{max-width:var(--page);margin:0 auto;padding:0 22px;font-family:var(--code)}
-@media (max-width:640px){ .her{height:clamp(240px,44vh,360px)} .stage{min-height:80vh} }
+.under{margin:14px 0 0;font-family:var(--code);font-size:11.5px;color:var(--faint)}
+
+/* ── long-form pages ───────────────────────────────────── */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--edge)}
+.brand{font-family:var(--code);font-size:12px;letter-spacing:.34em;text-transform:uppercase}
+.brand .r{color:var(--pink)}
+.nav{display:flex;gap:22px}
+.nav a{font-family:var(--code);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.nav a:hover{color:var(--neon)}
+.doc{padding:48px 0 80px;max-width:var(--read)}
+.doc h1{font-size:clamp(28px,4vw,40px);font-weight:500;letter-spacing:-.02em;color:#eef3fb;margin:0 0 8px}
+.doc .sub{font-family:var(--code);color:var(--faint);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
+.doc h2{font-family:var(--code);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--neon);
+  font-weight:400;margin:40px 0 12px;padding-top:18px;border-top:1px solid var(--edge)}
+.doc p,.doc li{color:var(--mute);font-size:15.5px}
+.doc b{color:var(--text);font-weight:500}
+.doc a{color:var(--text);border-bottom:1px solid var(--edge-2)}
+.doc a:hover{color:var(--neon)}
+.doc ul{padding-left:18px}.doc li{margin:7px 0}
+.doc .flag{border-left:2px solid var(--amber);background:rgba(255,200,87,.06);padding:13px 17px;
+  color:#ffe6ab;font-size:14px;margin:16px 0}
+.back{display:inline-block;margin-bottom:30px;font-family:var(--code);font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--faint)}
+.back:hover{color:var(--neon)}
+.big404{padding:120px 0;max-width:var(--read)}
+.big404 .code{font-size:clamp(70px,15vw,130px);line-height:1;color:#eef3fb;font-weight:500;letter-spacing:-.03em}
+
+footer{margin-top:auto;border-top:1px solid var(--edge);padding:26px 0}
+.fcols{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;max-width:var(--page);margin:0 auto;
+  padding:0 24px;font-family:var(--code);font-size:11.5px;letter-spacing:.1em;color:var(--faint)}
+.fnav{display:flex;gap:22px;flex-wrap:wrap}
+.fnav a:hover{color:var(--neon)}
+
+@media (max-width:760px){
+  .body{grid-template-columns:1fr;text-align:center;justify-items:center;padding:30px 24px 36px;gap:24px}
+  .her{height:clamp(220px,34vh,300px)}
+  .says p{margin-left:auto;margin-right:auto}
+  .hello{justify-content:center}
+}
