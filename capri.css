@@ -94,11 +94,15 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:34px 0}
 .fnav{display:flex;gap:26px;flex-wrap:wrap}
 .fnav a:hover{color:var(--text)}
 
-/* ── entrance: slow and once, never a layout jump ───────── */
+/* ── entrance ───────────────────────────────────────────────
+   The resting state is VISIBLE. The animation is added only where motion is welcome, so a renderer that
+   pauses or drops animations (snapshots, print, reduced-motion, an old browser) still shows a full page
+   rather than a blank hero - which is exactly what it did the first time this was drawn. */
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.rise{animation:rise .9s cubic-bezier(.22,.61,.36,1) both}
-.d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}.d4{animation-delay:.32s}
-@media (prefers-reduced-motion:reduce){.rise{animation:none}}
+@media (prefers-reduced-motion:no-preference){
+  .rise{animation:rise .9s cubic-bezier(.22,.61,.36,1) both}
+  .d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}.d4{animation-delay:.32s}
+}
 
 @media (max-width:640px){
   .wrap{padding:0 22px}
