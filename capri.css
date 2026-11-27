@@ -5,7 +5,7 @@
 :root{
   --deep:#070b14; --desk:#0a1020; --pane:#0d1424; --edge:rgba(120,170,255,.14); --edge-2:rgba(120,170,255,.26);
   --text:#dde6f4; --mute:#8ea0bd; --faint:#5a6b87;
-  --neon:#39f0c8; --pink:#ff3b6b; --amber:#ffc857;
+  --neon:#2bff88; --pink:#ff3b6b; --amber:#ffc857;
   --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --code:"JetBrains Mono",ui-monospace,Consolas,monospace;
   --page:1060px; --read:680px;
@@ -89,3 +89,52 @@ footer{margin-top:auto;border-top:1px solid var(--edge);padding:26px 0}
   .says p{margin-left:auto;margin-right:auto}
   .hello{justify-content:center}
 }
+
+
+/* ── her instructions, 28 Nov, verbatim: "dark blue with neon pink and green highlights.
+   First screen: glitchy text, random files floating, a tiny Night City map in the corner.
+   One button says 'Play Chaos' that takes them to a game list." ───────────────────────── */
+
+/* glitchy text */
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;
+  clip-path:inset(0 0 100% 0);pointer-events:none}
+.glitch::before{color:var(--pink);transform:translate(-2px,0)}
+.glitch::after{color:var(--neon);transform:translate(2px,0)}
+@media (prefers-reduced-motion:no-preference){
+  .glitch::before{animation:gA 3.4s infinite steps(1)}
+  .glitch::after{animation:gB 4.1s infinite steps(1)}
+}
+@keyframes gA{0%,86%,100%{clip-path:inset(0 0 100% 0)}88%{clip-path:inset(12% 0 68% 0)}92%{clip-path:inset(54% 0 28% 0)}}
+@keyframes gB{0%,90%,100%{clip-path:inset(0 0 100% 0)}93%{clip-path:inset(32% 0 50% 0)}96%{clip-path:inset(70% 0 12% 0)}}
+
+/* random files floating */
+.files{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.file{position:absolute;font-family:var(--code);font-size:10.5px;color:var(--faint);
+  border:1px solid var(--edge);background:rgba(120,170,255,.045);padding:3px 7px;border-radius:3px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){ .file{animation:float 15s ease-in-out infinite} }
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-14px) rotate(1deg)}}
+
+/* a tiny city map in the corner - our own grid, not anyone's artwork */
+.map{position:absolute;right:14px;bottom:12px;width:104px;height:66px;border:1px solid var(--edge);
+  border-radius:3px;opacity:.5;overflow:hidden;background:
+    repeating-linear-gradient(90deg,transparent 0 13px,rgba(43,255,136,.26) 13px 14px),
+    repeating-linear-gradient(0deg,transparent 0 11px,rgba(43,255,136,.18) 11px 12px),
+    rgba(43,255,136,.03)}
+.map b{position:absolute;width:5px;height:5px;background:var(--pink);border-radius:50%;
+  box-shadow:0 0 8px var(--pink)}
+.map i{position:absolute;right:5px;bottom:3px;font-family:var(--code);font-size:8px;font-style:normal;
+  letter-spacing:.14em;color:var(--faint)}
+.win{position:relative}
+@media (max-width:760px){ .map{display:none} .files{display:none} }
+
+/* the game list her button points at */
+.games{max-width:var(--read);margin:0 auto;padding:40px 24px 84px}
+.games h2{font-size:clamp(22px,3vw,30px);font-weight:500;letter-spacing:-.02em;color:#eef3fb;margin:0 0 6px}
+.games .sub{font-family:var(--code);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:0 0 26px}
+.game{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0;
+  border-bottom:1px solid var(--edge)}
+.game:first-of-type{border-top:1px solid var(--edge)}
+.game b{font-weight:500;color:var(--text)}
+.game span{font-family:var(--code);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.game span.on{color:var(--neon)}
