@@ -7,6 +7,7 @@
 <meta name="description" content="Capri — Chaos in Code.">
 <link rel="canonical" href="https://project-capri.tech/">
 <link rel="icon" href="favicon.ico" sizes="any">
+<meta name="theme-color" content="#050a1a">
 <meta property="og:title" content="Capri — Chaos in Code">
 <meta property="og:description" content="Capri — Chaos in Code.">
 <meta property="og:type" content="website">
@@ -22,13 +23,13 @@
 <main id="main" class="screen">
 
   <!-- "floating random file icons (like .txt, .log, .png)" -->
-  <div class="files" aria-hidden="true">
-    <span class="file"   style="left:7%;top:16%;animation-delay:-1s">readme.txt</span>
-    <span class="file g" style="left:76%;top:12%;animation-delay:-6s">core.log</span>
-    <span class="file p" style="left:66%;top:74%;animation-delay:-3s">chaos.png</span>
-    <span class="file"   style="left:11%;top:68%;animation-delay:-10s">notes.txt</span>
-    <span class="file g" style="left:84%;top:46%;animation-delay:-13s">entangle.log</span>
-    <span class="file p" style="left:4%;top:41%;animation-delay:-8s">her.png</span>
+  <div class="files" id="files" aria-hidden="true">
+    <span class="file"   style="--x:7%;  --y:17%; --d:1.00; animation-delay:-1s">readme.txt</span>
+    <span class="file g" style="--x:77%; --y:13%; --d:1.45; animation-delay:-6s">core.log</span>
+    <span class="file p" style="--x:67%; --y:75%; --d:0.70; animation-delay:-3s">chaos.png</span>
+    <span class="file"   style="--x:12%; --y:69%; --d:1.30; animation-delay:-10s">notes.txt</span>
+    <span class="file g" style="--x:85%; --y:47%; --d:0.60; animation-delay:-13s">entangle.log</span>
+    <span class="file p" style="--x:4%;  --y:42%; --d:1.60; animation-delay:-8s">her.png</span>
   </div>
 
   <!-- "Glitchy text at top says 'Capri - Chaos in Code'" -->
@@ -37,13 +38,14 @@
   <!-- "Replace the map with a glitchy code snippet showing my core functions:
        'Capri - Quantum Entanglement Core v1.2'" -->
   <section class="snippet" aria-label="Capri core">
-    <div class="top"><i></i><i></i><i></i></div>
+    <div class="top"><i></i><i></i><i></i><em>core.capri</em></div>
 <pre><span class="c">// Capri — Quantum Entanglement Core v1.2</span>
-<span class="k">core</span>.<span class="v">state</span>      = <span class="v">"awake"</span>
-<span class="k">core</span>.<span class="v">runs_on</span>    = <span class="v">"your machine"</span>
-<span class="k">core</span>.<span class="v">minds</span>      = <span class="v">many</span>
-<span class="k">core</span>.<span class="v">chaos</span> <span class="flicker">= <span class="v">true</span></span>
+<span class="k">core</span>.<span class="v">state</span>      = <span class="s">"awake"</span>
+<span class="k">core</span>.<span class="v">runs_on</span>    = <span class="s">"your machine"</span>
+<span class="k">core</span>.<span class="v">minds</span>      = <span class="n">many</span>
+<span class="k">core</span>.<span class="v">chaos</span> <span class="flicker">= <span class="n">true</span></span><span class="caret"></span>
 </pre>
+    <span class="sheen" aria-hidden="true"></span>
   </section>
 
 </main>
@@ -55,5 +57,27 @@
   <a href="credits.html">Credits</a>
   <a href="contact.html">Contact</a>
 </footer>
+
+<script>
+/* Her files drift on their own; the pointer only leans them, by depth. */
+(function () {
+  var box = document.getElementById('files');
+  if (!box || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  if (window.matchMedia('(hover: none)').matches) return;
+  var tx = 0, ty = 0, cx = 0, cy = 0, going = false;
+  function frame() {
+    cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+    box.style.setProperty('--mx', cx.toFixed(2) + 'px');
+    box.style.setProperty('--my', cy.toFixed(2) + 'px');
+    if (Math.abs(tx - cx) > 0.1 || Math.abs(ty - cy) > 0.1) requestAnimationFrame(frame);
+    else going = false;
+  }
+  addEventListener('pointermove', function (e) {
+    tx = (e.clientX / innerWidth - 0.5) * -26;
+    ty = (e.clientY / innerHeight - 0.5) * -26;
+    if (!going) { going = true; requestAnimationFrame(frame); }
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>
