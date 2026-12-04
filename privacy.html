@@ -1,70 +1,74 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="portfolio-active">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Capri — Privacy Policy</title>
-<meta name="description" content="Privacy Policy for the Capri website and the Capri Discord bot.">
-<link rel="canonical" href="https://project-capri.tech/privacy.html">
-<link rel="icon" href="favicon.ico" sizes="any">
-<meta name="theme-color" content="#0b0914">
-<link rel="stylesheet" href="capri.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capricorn - Privacy Policy</title>
+  <meta name="description" content="Privacy Policy for the Capricorn website and the Capri Discord bot." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="wrap">
-  <header class="bar">
-    <a class="brand" href="index.html" style="text-decoration:none">CAP<span class="r">/</span>RI</a>
-    <nav class="nav" aria-label="Primary"><a href="about.html">About</a><a href="terms.html">Terms</a></nav>
-  </header>
-</div>
+<body class="portfolio-active">
+  <div class="portfolio">
+    <header class="topbar">
+      <a href="index.html" class="brand">CAPRI</a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="index.html">[01 overview]</a>
+        <a href="privacy.html" aria-current="page">[02 privacy]</a>
+        <a href="terms.html">[03 terms]</a>
+      </nav>
+    </header>
 
-<main id="main"><div class="wrap doc">
-  <a class="back" href="index.html">&larr; back</a>
-  <h1>Privacy Policy</h1>
-  <p class="sub">LAST UPDATED 4 DECEMBER 2026</p>
-  <p>This policy covers two separate things: <b>this website</b>, and the <b>Capri Discord bot</b>. They
-     handle data differently, so they're described separately.</p>
+    <main class="shell">
+      <article class="legal-doc">
+        <a class="back-link" href="index.html">[ &lt;- back ]</a>
+        <h1>Privacy Policy</h1>
+        <p class="legal-sub">LAST UPDATED: 27 NOVEMBER 2026</p>
 
-  <h2>This website</h2>
-  <ul>
-    <li><b>Hosting.</b> The site is served by GitHub Pages. Like any web host, GitHub may process basic
-        technical request data (such as your IP address and browser user-agent) in its own server logs
-        to deliver the page and protect the service. That processing is governed by GitHub's own privacy
-        policy, not ours. We don't promise "zero data collection", because the host sees requests.</li>
-    <li><b>Fonts and tracking.</b> The site serves bundled font files from this site; your browser does not request them from Google or another font host. We add no analytics, advertising pixels, non-essential cookies, embedded third-party widgets or sign-up forms.</li>
-  </ul>
+        <p>This Privacy Policy governs data handling for this website and the Capri Discord bot.</p>
 
-  <h2>The Capri Discord bot</h2>
-  <ul>
-    <li><b>Messages to Capri</b> — the content of messages directed at the bot (mentions, replies, DMs,
-        or messages in a channel where Capri is active), so it can respond.</li>
-    <li><b>Discord IDs</b> — your user ID and the server/channel IDs that Discord provides, so the bot
-        knows who and where to reply and can run per-server features such as levels.</li>
-    <li><b>Conversation history</b> — recent messages with Capri may be stored so she can keep context.</li>
-  </ul>
-  <p>The bot's AI runs <b>locally</b> on the operator's own machine. Your messages are processed there
-     and are <b>not sold</b> or shared with advertisers. Discord itself delivers the messages under its
-     own privacy policy. Data is kept only as long as needed for the bot to work and may be cleared at
-     any time.</p>
+        <h2>1. Website Data</h2>
+        <ul>
+          <li><b>Hosting:</b> This site is served via GitHub Pages. GitHub may log standard request metadata (including IP address and user-agent) to deliver and secure the service under GitHub's privacy policy.</li>
+          <li><b>External Assets:</b> Fonts and libraries are loaded from Google Fonts and Cloudflare CDN (cdnjs), which receive standard HTTP request metadata (such as your IP address) under their respective privacy policies.</li>
+          <li><b>No Tracking:</b> This website uses no analytics, advertising pixels, non-essential cookies, or data collection forms.</li>
+        </ul>
 
-  <h2>Your choices</h2>
-  <ul>
-    <li>To stop the bot handling your data, remove it from your server or stop messaging it.</li>
-    <li>Do not post Discord IDs or conversation contents in public issues. A private channel for data access or deletion requests has not been published yet; see
-        <a href="contact.html">Contact</a>.</li>
-  </ul>
+        <h2>2. Capri Discord Bot</h2>
+        <ul>
+          <li><b>Message Content:</b> Messages directed to the bot (mentions, replies, direct messages, or active channels) are processed to generate responses.</li>
+          <li><b>Identifiers:</b> Discord user, server, and channel IDs provided by Discord are used to route responses and operate server features.</li>
+          <li><b>Conversation History:</b> Recent messages with the bot may be retained temporarily to preserve conversational context.</li>
+        </ul>
+        <p>AI inference executes locally on the operator's hardware. Data is not sold or shared with third-party advertisers. Message delivery remains subject to Discord's privacy policy, and stored data may be cleared at any time.</p>
 
-  <h2>Age</h2>
-  <p>You must meet Discord's minimum age (13, or older where your country requires) to use the bot.</p>
+        <h2>3. User Rights &amp; Data Deletion</h2>
+        <ul>
+          <li>You may stop bot data processing at any time by ceasing interaction with the bot or removing it from your server.</li>
+          <li>You may request deletion of conversation history associated with your Discord ID via the bot's official Discord support channel.</li>
+        </ul>
 
-  <h2>Changes</h2>
-  <p>This policy may change; the "last updated" date above shows the current version.</p>
-</div></main>
+        <h2>4. Age Requirement</h2>
+        <p>Users must meet Discord's minimum age requirement (13 years old, or the minimum age required by applicable local law) to use the bot.</p>
 
-<footer><div class="wrap fcols">
-  <span>CAPRI // project-capri.tech</span>
-  <nav class="fnav" aria-label="Footer"><a href="terms.html">Terms</a><a href="about.html">About / AI</a><a href="credits.html">Credits</a><a href="contact.html">Contact</a></nav>
-</div></footer>
+        <h2>5. Policy Updates</h2>
+        <p>This policy may be updated at any time. The "Last Updated" date above indicates the effective revision.</p>
+      </article>
+
+      <footer class="footer">
+        <span>CAPRI // CHAOS IN CODE</span>
+        <nav class="footer-nav" aria-label="Legal">
+          <a href="index.html">[ home ]</a>
+          <a href="terms.html">[ terms ]</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
 </body>
 </html>
