@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070405" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
@@ -28,6 +31,7 @@
 </head>
 <body>
   <main id="canvas-root" aria-label="Interactive 3D ASCII rose"></main>
+  <canvas id="hack-canvas" class="hack-canvas" aria-hidden="true"></canvas>
 
   <section id="arasaka-login" class="arasaka-login" aria-hidden="true" aria-label="Arasaka Security Login">
     <div class="arasaka-edge-bar" aria-hidden="true">

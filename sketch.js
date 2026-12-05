@@ -46,6 +46,22 @@ const TAP_HINT_TIME = 2.0;
 // Tap-to-explode unlocks once the "tap the rose" prompt appears
 const ROSE_READY_TIME = TAP_HINT_TIME;
 
+const HACK_CHARS = "01#$@%&/\\|{}[]*+~<>?!^0123456789ABCDEF";
+const HACK_COMMANDS = [
+  "> ssh -f capri@acn002077.arasaka",
+  "[!] BYPASSING ICE_FIREWALL :: PORT_OPEN",
+  "sudo override --target=ARASAKA_OS",
+  "inject ./core.capri --uid=4B_CORE",
+  "0x7F: KILL_WATCHDOG // OK",
+  "DECRYPTING // PSYCHE_CONSTRUCT",
+  "chmod 777 /root/neural_link",
+  "rm -rf /sys/arasaka/lock/*",
+  "> core.chaos = true;",
+  "CAPRI // CHAOS IN CODE",
+  "HIJACK_COMPLETE [200 OK]",
+  ">>> OVERRIDE: CAPRI AWAKE <<<",
+];
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -343,11 +359,11 @@ function buildFallingPetals(rng, count) {
   const petals = [];
   for (let i = 0; i < count; i++) {
     petals.push({
-      x0: (rng() - 0.5) * 1.35,
+      xNorm: rng() * 2 - 1,
       yOffset: rng(),
-      z0: (rng() - 0.5) * 0.75 + 0.18,
-      speed: 0.05 + rng() * 0.035,
-      swayAmp: 0.08 + rng() * 0.1,
+      z0: (rng() - 0.5) * 0.85 + 0.15,
+      speed: 0.055 + rng() * 0.045,
+      swayAmp: 0.08 + rng() * 0.12,
       swayFreq: 0.6 + rng() * 0.8,
       spinSpeed: (rng() - 0.5) * 2.2,
       phase: rng() * TAU,
@@ -373,11 +389,21 @@ let staticPoints = [];
 let stars = [];
 let fallingPetals = [];
 
-let stage = "rose"; // "rose" -> "burst" -> "login" -> "portfolio"
+let stage = "rose"; // "rose" -> "burst" -> "login" -> "hack" -> "portfolio"
 let simTime = 0;
 let burstTime = 0;
 let burstParticles = [];
+let loginTriggeredFromBurst = false;
 let loginTimers = [];
+
+let hackTime = 0;
+let hackSwapped = false;
+let hackColDelays = [];
+let hackColSpeeds = [];
+let hackColSeeds = [];
+let hackCmdDrops = [];
+let hackCanvas = null;
+let hackCtx = null;
 
 let isPaused = false;
 let userYaw = 0;
@@ -385,10 +411,41 @@ let userPitch = 0;
 let targetYaw = 0;
 let targetPitch = 0;
 let isDragging = false;
+let activePointerId = null;
 let downX = 0;
 let downY = 0;
 let lastPointerX = 0;
 let lastPointerY = 0;
+
+function isFinePointer() {
+  return Boolean(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
+}
+
+function getViewportSize() {
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth || windowWidth));
+  const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight || windowHeight));
+  return { w, h };
+}
+
+function getSceneMetrics() {
+  const camDist = 3.15;
+  const aspectX = cellH / cellW;
+  const W = gridCols * cellW;
+  const H = gridRows * cellH;
+  // Rose spans ~1.82 vertically and ~1.10 horizontally.
+  // Scale to fill ~85% of screen height on landscape or ~95% of screen width on portrait mobile.
+  const pxPerUnitY = (H * 0.85) / 1.84;
+  const pxPerUnitX = (W * 0.95) / 1.12;
+  const pxPerUnit = Math.min(pxPerUnitY, pxPerUnitX);
+  const fov = (pxPerUnit * camDist) / cellH;
+  const centerX = gridCols * 0.5;
+  const centerY = gridRows * 0.49;
+  const worldYOffset = 0.21;
+  const halfWorldW = (gridCols * 0.54) / ((fov / camDist) * aspectX);
+  const halfWorldH = (gridRows * 0.54) / (fov / camDist);
+  return { camDist, fov, aspectX, centerX, centerY, worldYOffset, halfWorldW, halfWorldH };
+}
 
 function allocateBuffers() {
   const total = gridCols * gridRows;
@@ -399,34 +456,68 @@ function allocateBuffers() {
   bBuf = new Uint8Array(total);
 }
 
+function syncHackCanvasSize(w, h) {
+  if (!hackCanvas) hackCanvas = document.getElementById("hack-canvas");
+  if (!hackCanvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  hackCanvas.width = Math.max(1, Math.round(w * dpr));
+  hackCanvas.height = Math.max(1, Math.round(h * dpr));
+  hackCtx = hackCanvas.getContext("2d");
+  if (hackCtx) {
+    hackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+}
+
 function computeGridDimensions(w, h) {
   const targetCellH = w < 640 ? 10.5 : 13.0;
   cellH = targetCellH;
   cellW = targetCellH * 0.56;
   fontSize = Math.round(targetCellH * 0.96);
-  gridCols = Math.max(52, Math.floor(w / cellW));
-  gridRows = Math.max(30, Math.floor(h / cellH));
+  gridCols = Math.max(44, Math.floor(w / cellW));
+  gridRows = Math.max(28, Math.floor(h / cellH));
   allocateBuffers();
+  syncHackCanvasSize(w, h);
+}
+
+function handleViewportResize() {
+  const { w, h } = getViewportSize();
+  if (w !== width || h !== height) {
+    resizeCanvas(w, h);
+  }
+  computeGridDimensions(w, h);
+  if (stage === "hack") {
+    initHackColumns();
+  }
 }
 
 function setup() {
   const root = document.getElementById("canvas-root");
-  const cnv = createCanvas(windowWidth, windowHeight);
+  const { w, h } = getViewportSize();
+  const cnv = createCanvas(w, h);
   cnv.parent(root);
   pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
   frameRate(60);
 
-  computeGridDimensions(windowWidth, windowHeight);
+  computeGridDimensions(w, h);
 
   const rng = mulberry32(20261205);
   staticPoints = buildSingleRoseParts();
-  stars = buildStars(rng, 150);
-  fallingPetals = buildFallingPetals(rng, 12);
+  stars = buildStars(rng, 180);
+  fallingPetals = buildFallingPetals(rng, 28);
 
   for (let i = 0; i <= 12; i++) getRoseMesh(i / 12);
 
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleViewportResize);
+  }
+  window.addEventListener("orientationchange", () => {
+    setTimeout(handleViewportResize, 80);
+  });
+
   root.addEventListener("pointerdown", (e) => {
     if (stage !== "rose") return;
+    if (activePointerId !== null && activePointerId !== e.pointerId) return;
+    activePointerId = e.pointerId;
     isDragging = true;
     downX = e.clientX;
     downY = e.clientY;
@@ -436,7 +527,7 @@ function setup() {
   });
 
   window.addEventListener("pointermove", (e) => {
-    if (!isDragging || stage !== "rose") return;
+    if (!isDragging || stage !== "rose" || e.pointerId !== activePointerId) return;
     const dx = e.clientX - lastPointerX;
     const dy = e.clientY - lastPointerY;
     lastPointerX = e.clientX;
@@ -446,19 +537,22 @@ function setup() {
   });
 
   window.addEventListener("pointerup", (e) => {
-    if (!isDragging) return;
+    if (!isDragging || e.pointerId !== activePointerId) return;
     isDragging = false;
+    activePointerId = null;
     root.classList.remove("orbiting");
     if (stage === "rose" && simTime >= ROSE_READY_TIME) {
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (moved < 10) {
+      if (moved < 18) {
         triggerPetalBurst();
       }
     }
   });
 
-  window.addEventListener("pointercancel", () => {
+  window.addEventListener("pointercancel", (e) => {
+    if (e.pointerId !== activePointerId) return;
     isDragging = false;
+    activePointerId = null;
     root.classList.remove("orbiting");
   });
 
@@ -479,6 +573,7 @@ function initPortfolioUI() {
   window.addEventListener("hashchange", () => {
     if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
       clearLoginTimers();
+      stopCapriHack();
       hideLoginPortal();
       stage = "portfolio";
       showPortfolioLayer(true);
@@ -496,7 +591,7 @@ function clearLoginTimers() {
 function hideLoginPortal() {
   const loginEl = document.getElementById("arasaka-login");
   if (!loginEl) return;
-  loginEl.classList.remove("active", "granted", "exiting");
+  loginEl.classList.remove("active", "granted", "exiting", "hacked");
   loginEl.setAttribute("aria-hidden", "true");
 }
 
@@ -509,19 +604,18 @@ function startArasakaLogin() {
   const statusEl = document.getElementById("arasaka-login-status");
 
   if (!loginEl || !uidValueEl || !statusEl) {
-    stage = "portfolio";
-    showPortfolioLayer();
+    startCapriHackTransition();
     return;
   }
 
   uidValueEl.textContent = "";
   statusEl.textContent = "AWAITING CREDENTIALS...";
-  loginEl.classList.remove("granted", "exiting");
+  loginEl.classList.remove("granted", "exiting", "hacked");
   loginEl.classList.add("active");
   loginEl.setAttribute("aria-hidden", "false");
 
   const targetUid = "************";
-  const typeStartMs = 420;
+  const typeStartMs = 520;
   const charDelayMs = 62;
 
   for (let i = 1; i <= targetUid.length; i++) {
@@ -556,24 +650,227 @@ function startArasakaLogin() {
   loginTimers.push(
     setTimeout(() => {
       if (stage !== "login") return;
-      loginEl.classList.add("exiting");
-      stage = "portfolio";
-      showPortfolioLayer();
-    }, typedDoneMs + 1320)
+      loginEl.classList.add("hacked");
+      statusEl.textContent = "ERR // INTRUSION: CAPRI_OVERRIDE";
+    }, typedDoneMs + 1260)
   );
 
   loginTimers.push(
     setTimeout(() => {
-      hideLoginPortal();
-    }, typedDoneMs + 1800)
+      if (stage !== "login") return;
+      startCapriHackTransition();
+    }, typedDoneMs + 1540)
   );
 }
 
-function showPortfolioLayer(skipHistory) {
+function initHackColumns() {
+  const rng = mulberry32(9902077 + gridCols * 17);
+  hackColDelays = new Float32Array(gridCols);
+  hackColSpeeds = new Float32Array(gridCols);
+  hackColSeeds = new Float32Array(gridCols);
+  for (let c = 0; c < gridCols; c++) {
+    hackColDelays[c] = rng() * 0.24;
+    hackColSpeeds[c] = 1.05 + rng() * 0.42;
+    hackColSeeds[c] = rng() * 1000;
+  }
+}
+
+function startCapriHackTransition() {
+  stage = "hack";
+  hackTime = 0;
+  hackSwapped = false;
+  initHackColumns();
+
+  const rng = mulberry32(4042077);
+  hackCmdDrops = [];
+  for (let i = 0; i < 22; i++) {
+    const cmd = HACK_COMMANDS[i % HACK_COMMANDS.length];
+    const maxCol = Math.max(0, gridCols - cmd.length - 1);
+    const col = maxCol > 0 ? Math.floor(rng() * (maxCol + 1)) : 0;
+    hackCmdDrops.push({
+      text: cmd,
+      col,
+      startRow: -1 - rng() * 24 - i * 1.4,
+      speed: 34 + rng() * 26,
+      tint: i % 4,
+      glitchFreq: 12 + rng() * 18,
+    });
+  }
+
+  const { w, h } = getViewportSize();
+  syncHackCanvasSize(w, h);
+  if (hackCanvas) {
+    hackCanvas.classList.add("active");
+  }
+}
+
+function stopCapriHack() {
+  if (hackCtx && hackCanvas) {
+    hackCtx.clearRect(0, 0, hackCanvas.width, hackCanvas.height);
+  }
+  if (hackCanvas) {
+    hackCanvas.classList.remove("active");
+  }
+  hackCmdDrops = [];
+}
+
+function drawHackTransition(dt) {
+  if (!hackCtx || !hackCanvas) {
+    hideLoginPortal();
+    stage = "portfolio";
+    showPortfolioLayer();
+    return;
+  }
+
+  hackTime += dt;
+  const { w, h } = getViewportSize();
+  hackCtx.clearRect(0, 0, w, h);
+
+  const offsetX = (w - gridCols * cellW) * 0.5 + cellW * 0.5;
+  const offsetY = (h - gridRows * cellH) * 0.5 + cellH * 0.5;
+
+  const sweepInEnd = 1.12;
+  const revealStart = 1.18;
+  const hackDone = 2.42;
+
+  if (!hackSwapped && hackTime >= sweepInEnd) {
+    hackSwapped = true;
+    hideLoginPortal();
+    showPortfolioLayer(false, true);
+  }
+
+  hackCtx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
+  hackCtx.textAlign = "center";
+  hackCtx.textBaseline = "middle";
+
+  // 1. Falling curtain background (wipes Arasaka out top->bottom, then clears top->bottom to reveal Capri)
+  for (let col = 0; col < gridCols; col++) {
+    const delay = hackColDelays[col] || 0;
+    const speed = hackColSpeeds[col] || 1.2;
+    const fallFront = clamp((hackTime - delay) * speed * gridRows, -2, gridRows + 3);
+    const clearFront = hackTime < revealStart
+      ? -1
+      : clamp((hackTime - revealStart - delay * 0.75) * speed * 1.15 * gridRows, -2, gridRows + 3);
+
+    const rStart = Math.max(0, Math.floor(clearFront));
+    const rEnd = Math.min(gridRows - 1, Math.floor(fallFront));
+    if (rEnd < rStart) continue;
+
+    const xLeft = offsetX + col * cellW - cellW * 0.52;
+    const yTop = offsetY + rStart * cellH - cellH * 0.52;
+    const bandH = (rEnd - rStart + 1) * cellH + 1;
+    hackCtx.fillStyle = "rgba(7, 4, 5, 0.94)";
+    hackCtx.fillRect(xLeft, yTop, cellW + 0.8, bandH);
+  }
+
+  // Horizontal glitch bar flashes
+  const frameSeed = Math.floor(hackTime * 28);
+  for (let g = 0; g < 4; g++) {
+    const hHash = Math.sin(frameSeed * 19.7 + g * 47.3) * 43758.5453;
+    const frac = hHash - Math.floor(hHash);
+    if (frac > 0.65) {
+      const bandRow = Math.floor(((frac - 0.65) / 0.35) * gridRows);
+      const maxRowProg = clamp((hackTime / sweepInEnd) * gridRows, 0, gridRows);
+      if (bandRow <= maxRowProg) {
+        hackCtx.fillStyle = g % 2 === 0 ? "rgba(255, 45, 120, 0.14)" : "rgba(43, 255, 136, 0.12)";
+        hackCtx.fillRect(0, offsetY + bandRow * cellH - cellH * 0.5, w, cellH * (1 + (g % 2)));
+      }
+    }
+  }
+
+  // 2. Vertical falling glitchy ASCII columns
+  for (let col = 0; col < gridCols; col++) {
+    const delay = hackColDelays[col] || 0;
+    const speed = hackColSpeeds[col] || 1.2;
+    const seed = hackColSeeds[col] || col;
+    const fallFront = (hackTime - delay) * speed * gridRows;
+    const clearFront = hackTime < revealStart
+      ? -1
+      : (hackTime - revealStart - delay * 0.75) * speed * 1.15 * gridRows;
+
+    const rMin = Math.max(0, Math.floor(clearFront) - 2);
+    const rMax = Math.min(gridRows - 1, Math.floor(fallFront));
+    if (rMax < rMin) continue;
+
+    // Sparse dense hacker rain per column
+    const streamStep = (col % 3 === 0) ? 1 : 2;
+    for (let row = rMin; row <= rMax; row += streamStep) {
+      const distFromEdge = fallFront - row;
+      const cellHash = Math.sin((col * 31.7 + row * 17.3 + Math.floor(hackTime * 22)) * 1.13) * 43758.5453;
+      const f = cellHash - Math.floor(cellHash);
+
+      if (distFromEdge > 2.2 && f < 0.76) continue;
+
+      const chIdx = Math.floor(Math.abs(Math.sin(seed + row * 3.1 + Math.floor(hackTime * 26) * 0.7)) * HACK_CHARS.length) % HACK_CHARS.length;
+      const ch = HACK_CHARS[chIdx];
+      const jitterX = f > 0.94 ? (f > 0.97 ? cellW : -cellW) : 0;
+
+      if (distFromEdge <= 1.6) {
+        hackCtx.fillStyle = f > 0.5 ? "#eaf0ff" : "#2bff88";
+      } else if (f > 0.92) {
+        hackCtx.fillStyle = "#ff2d78";
+      } else if (f > 0.84) {
+        hackCtx.fillStyle = "#2bff88";
+      } else {
+        hackCtx.fillStyle = "rgba(230, 0, 24, 0.78)";
+      }
+      hackCtx.fillText(ch, offsetX + col * cellW + jitterX, offsetY + row * cellH);
+    }
+  }
+
+  // 3. Falling glitchy ASCII command lines from the top
+  for (let i = 0; i < hackCmdDrops.length; i++) {
+    const drop = hackCmdDrops[i];
+    const rowFloat = drop.startRow + hackTime * drop.speed;
+    const row = Math.round(rowFloat);
+    if (row < 0 || row >= gridRows) continue;
+
+    const glitchTick = Math.floor(hackTime * drop.glitchFreq + i);
+    const rowShift = ((glitchTick * 7 + i * 3) % 11 === 0) ? ((i % 2 === 0 ? 1 : -1) * 2) : 0;
+    const txt = drop.text;
+    const py = offsetY + row * cellH;
+
+    for (let k = 0; k < txt.length; k++) {
+      const col = drop.col + k + rowShift;
+      if (col < 0 || col >= gridCols) continue;
+
+      let ch = txt[k];
+      const mutHash = Math.sin((k * 13.7 + glitchTick * 5.9 + i) * 2.1) * 43758.5453;
+      const mf = mutHash - Math.floor(mutHash);
+      if (mf > 0.89 && ch !== " ") {
+        ch = HACK_CHARS[Math.floor(mf * 97) % HACK_CHARS.length];
+      }
+
+      if (drop.tint === 0) {
+        hackCtx.fillStyle = mf > 0.82 ? "#eaf0ff" : "#2bff88";
+      } else if (drop.tint === 1) {
+        hackCtx.fillStyle = mf > 0.82 ? "#ff2d78" : "#ff5c70";
+      } else if (drop.tint === 2) {
+        hackCtx.fillStyle = mf > 0.85 ? "#2bff88" : "#eaf0ff";
+      } else {
+        hackCtx.fillStyle = mf > 0.8 ? "#ff2d78" : "#ff2a3c";
+      }
+      hackCtx.fillText(ch, offsetX + col * cellW, py);
+    }
+  }
+
+  if (hackTime >= hackDone) {
+    stopCapriHack();
+    stage = "portfolio";
+  }
+}
+
+function showPortfolioLayer(skipHistory, fromBreach) {
   document.documentElement.classList.add("portfolio-active");
   document.body.classList.add("portfolio-active");
   const port = document.getElementById("portfolio");
-  if (port) port.setAttribute("aria-hidden", "false");
+  if (port) {
+    port.setAttribute("aria-hidden", "false");
+    if (fromBreach) {
+      port.classList.add("breach-reveal");
+      setTimeout(() => port.classList.remove("breach-reveal"), 900);
+    }
+  }
   if (!skipHistory && window.location.hash !== "#home") {
     history.replaceState(null, "", "#home");
   }
@@ -581,20 +878,27 @@ function showPortfolioLayer(skipHistory) {
 
 function resetToRose() {
   clearLoginTimers();
+  stopCapriHack();
   hideLoginPortal();
   stage = "rose";
   simTime = 0;
   burstTime = 0;
   burstParticles = [];
+  loginTriggeredFromBurst = false;
   isPaused = false;
   userYaw = 0;
   userPitch = 0;
   targetYaw = 0;
   targetPitch = 0;
+  isDragging = false;
+  activePointerId = null;
   document.documentElement.classList.remove("portfolio-active");
   document.body.classList.remove("portfolio-active");
   const port = document.getElementById("portfolio");
-  if (port) port.setAttribute("aria-hidden", "true");
+  if (port) {
+    port.classList.remove("breach-reveal");
+    port.setAttribute("aria-hidden", "true");
+  }
   if (window.location.hash) {
     history.replaceState(null, "", window.location.pathname + window.location.search);
   }
@@ -602,8 +906,7 @@ function resetToRose() {
 }
 
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
-  computeGridDimensions(windowWidth, windowHeight);
+  handleViewportResize();
 }
 
 function keyPressed() {
@@ -620,9 +923,11 @@ function triggerPetalBurst() {
   stage = "burst";
   burstTime = 0;
   burstParticles = [];
+  loginTriggeredFromBurst = false;
 
   const t = simTime;
   const rng = mulberry32(Math.floor(t * 1000) + 421);
+  const { worldYOffset, halfWorldW, halfWorldH } = getSceneMetrics();
   const turnAmp = smoothstep(1.5, 4.5, t);
   const totalYaw = Math.sin(t * 0.25) * 0.34 * turnAmp + userYaw;
   const totalPitch = 0.05 + Math.sin(t * 0.18) * 0.05 * turnAmp + userPitch;
@@ -634,19 +939,19 @@ function triggerPetalBurst() {
   function spawnParticle(wx, wy, wz, palKey, boost) {
     const x1 = wx * cy + wz * sy;
     const z1 = -wx * sy + wz * cy;
-    const y2 = wy * cp - z1 * sp;
+    const y2 = wy * cp - z1 * sp + worldYOffset;
     const z2 = wy * sp + z1 * cp;
 
     const dx = x1 - HERO_ROSE.cx;
-    const dy = y2 - HERO_ROSE.cy;
+    const dy = y2 - (HERO_ROSE.cy + worldYOffset);
     const dz = z2 - HERO_ROSE.cz;
     const len = Math.hypot(dx, dy, dz) || 0.15;
-    const speed = (1.1 + rng() * 1.9) * boost;
-    const jit = (rng() - 0.5) * 1.4;
+    const speed = (0.75 + rng() * 1.35) * boost;
+    const jit = (rng() - 0.5) * 1.2;
     const ca = Math.cos(jit);
     const sa = Math.sin(jit);
-    const vx = ((dx / len) * ca - (dy / len) * sa) * speed + (rng() - 0.5) * 0.5;
-    const vy = ((dx / len) * sa + (dy / len) * ca) * speed + 0.35;
+    const vx = ((dx / len) * ca - (dy / len) * sa) * speed * 0.65 + (rng() - 0.5) * 0.45;
+    const vy = ((dx / len) * sa + (dy / len) * ca) * speed * 0.35 - 0.18 - rng() * 0.35;
 
     burstParticles.push({
       x: x1,
@@ -654,12 +959,13 @@ function triggerPetalBurst() {
       z: z2,
       vx,
       vy,
-      vz: (dz / len) * speed * 0.7 + (rng() - 0.5) * 0.65,
+      vz: (dz / len) * speed * 0.45 + (rng() - 0.5) * 0.5,
       spin: rng() * TAU,
-      spinVel: (rng() - 0.5) * 7.2,
+      spinVel: (rng() - 0.5) * 6.8,
       swirlPhase: rng() * TAU,
       palKey,
-      size: rng() < 0.42 ? 2 : 1,
+      size: rng() < 0.45 ? 2 : 1,
+      isCascade: false,
     });
   }
 
@@ -683,6 +989,26 @@ function triggerPetalBurst() {
   for (let i = 0; i < staticPoints.length; i += 4) {
     const pt = staticPoints[i];
     spawnParticle(pt.x, pt.y, pt.z, pt.kind, 0.8);
+  }
+
+  // Full-screen curtain of rose petals falling from the very top edge
+  const cascadeCount = 200;
+  for (let i = 0; i < cascadeCount; i++) {
+    const startY = halfWorldH * 1.02 + rng() * (halfWorldH * 2.1 + 0.8);
+    burstParticles.push({
+      x: (rng() * 2 - 1) * halfWorldW * 1.12,
+      y: startY,
+      z: (rng() - 0.5) * 0.8 + 0.15,
+      vx: (rng() - 0.5) * 0.35,
+      vy: -(1.25 + rng() * 1.35),
+      vz: (rng() - 0.5) * 0.25,
+      spin: rng() * TAU,
+      spinVel: (rng() - 0.5) * 5.8,
+      swirlPhase: rng() * TAU,
+      palKey: "crimson",
+      size: rng() < 0.58 ? 2 : 1,
+      isCascade: true,
+    });
   }
 }
 
@@ -724,11 +1050,14 @@ function shadeColor(pal, lum, flashAmt, rimBoost) {
   return [rCol, gCol, bCol];
 }
 
-function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY, arasakaMode = false) {
+function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY, halfWorldW, halfWorldH, arasakaMode = false) {
+  const spanW = halfWorldW * 1.45;
+  const spanH = halfWorldH * 1.45;
+
   for (let i = 0; i < stars.length; i++) {
     const st = stars[i];
-    const sx = 3.2 * st.g0 - 1.6 + 0.04 * Math.sin(t * 0.5 + st.g5 * TAU);
-    const syPos = -1.9 + 3.3 * ((st.g1 + t * 0.006 * (0.5 + st.g3)) % 1.0);
+    const sx = (st.g0 * 2 - 1) * spanW + 0.04 * Math.sin(t * 0.5 + st.g5 * TAU);
+    const syPos = (((st.g1 + t * 0.006 * (0.5 + st.g3)) % 1.0) * 2 - 1) * spanH;
     const sz = -1.3 + 2.2 * st.g2;
     const beat = 2.5 + 4.5 * st.g3;
     const frac = (t / beat + st.g4) % 1.0;
@@ -785,7 +1114,7 @@ function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY, arasakaMode 
   }
 }
 
-function drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov) {
+function drawTapRoseAsciiPrompt(t, fadeOut) {
   if (t < TAP_HINT_TIME || fadeOut <= 0.01) return;
   const appear = smoothstep(TAP_HINT_TIME, TAP_HINT_TIME + 0.7, t);
   const pulse = 0.74 + 0.26 * Math.sin((t - TAP_HINT_TIME) * 2.8);
@@ -793,8 +1122,8 @@ function drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov) {
 
   const text = "tap the rose";
   const startCol = Math.floor((gridCols - text.length) * 0.5);
-  const stemBottomRow = Math.round(centerY + (1.16 * fov) / 3.15);
-  const row = clamp(Math.max(Math.round(gridRows * 0.9), stemBottomRow), 1, gridRows - 2);
+  const safeBottomRows = Math.ceil(16 / cellH);
+  const row = clamp(gridRows - 2 - safeBottomRows, 1, gridRows - 2);
 
   const r = Math.round(252 * intensity);
   const g = Math.round((156 + 44 * pulse) * intensity);
@@ -807,9 +1136,9 @@ function drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov) {
 }
 
 function drawSingleRoseScene(t, fadeOut) {
-  const hasPointer = mouseX > 0 || mouseY > 0;
-  const mx = hasPointer ? (mouseX / Math.max(1, width) - 0.5) * 0.16 : 0;
-  const my = hasPointer ? (mouseY / Math.max(1, height) - 0.5) * 0.09 : 0;
+  const allowHover = isFinePointer() && (mouseX > 0 || mouseY > 0);
+  const mx = allowHover ? (mouseX / Math.max(1, width) - 0.5) * 0.16 : 0;
+  const my = allowHover ? (mouseY / Math.max(1, height) - 0.5) * 0.09 : 0;
 
   userYaw += (targetYaw - userYaw) * 0.12;
   userPitch += (targetPitch - userPitch) * 0.12;
@@ -826,14 +1155,9 @@ function drawSingleRoseScene(t, fadeOut) {
   const keyL = normalize3(-0.55, 0.75, 0.6);
   const sheenL = normalize3(0.9 * Math.sin(t * 0.5), 0.35, 0.6);
 
-  const camDist = 3.15;
-  const minDim = Math.min(gridCols * cellW, gridRows * cellH);
-  const fov = (minDim * 1.28) / cellH;
-  const aspectX = cellH / cellW;
-  const centerX = gridCols * 0.5;
-  const centerY = gridRows * 0.49;
+  const { camDist, fov, aspectX, centerX, centerY, worldYOffset, halfWorldW, halfWorldH } = getSceneMetrics();
 
-  drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY);
+  drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY, halfWorldW, halfWorldH);
   if (fadeOut <= 0.01) return;
 
   function shadeAndPlot(wx, wy, wz, nx, ny, nz, pal, ao, fixedCh, rotateWithRose, flashAmt, rimBoost) {
@@ -845,7 +1169,7 @@ function drawSingleRoseScene(t, fadeOut) {
       const z1 = -wx * sy + wz * cy;
       const y2 = wy * cp - z1 * sp;
       const z2 = wy * sp + z1 * cp;
-      rx = x1; ry = y2; rz = z2;
+      rx = x1; ry = y2 + worldYOffset; rz = z2;
 
       const nx1 = nx * cy + nz * sy;
       const nz1 = -nx * sy + nz * cy;
@@ -973,14 +1297,16 @@ function drawSingleRoseScene(t, fadeOut) {
     shadeAndPlot(pt.x, pt.y, pt.z, pt.nx, pt.ny, pt.nz, PALETTE[pt.kind], pt.ao, pt.ch, true, flash, 0);
   }
 
-  // 3. Occasional detached crimson petals drifting down
+  // 3. Full-screen detached crimson petals drifting down from the top
   if (t >= TIMELINE.fallStart) {
     const fallElapsed = t - TIMELINE.fallStart;
+    const fallTop = halfWorldH * 1.15;
+    const fallSpan = halfWorldH * 2.35;
     for (let i = 0; i < fallingPetals.length; i++) {
       const fp = fallingPetals[i];
       const progress = (fp.yOffset + fallElapsed * fp.speed) % 1.0;
-      const py = 0.35 - progress * 1.8;
-      const px = fp.x0 + Math.sin(t * fp.swayFreq + fp.phase) * fp.swayAmp;
+      const py = fallTop - progress * fallSpan;
+      const px = fp.xNorm * halfWorldW * 0.96 + Math.sin(t * fp.swayFreq + fp.phase) * fp.swayAmp;
       const pz = fp.z0 + Math.cos(t * fp.swayFreq * 0.8 + fp.phase) * 0.08;
 
       const spin = t * fp.spinSpeed + fp.phase;
@@ -1003,28 +1329,30 @@ function drawSingleRoseScene(t, fadeOut) {
     }
   }
 
-  drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov);
+  drawTapRoseAsciiPrompt(t, fadeOut);
 }
 
 function drawBurstParticles(dt, bt) {
-  const minDim = Math.min(gridCols * cellW, gridRows * cellH);
-  const fov = (minDim * 1.28) / cellH;
-  const aspectX = cellH / cellW;
-  const centerX = gridCols * 0.5;
-  const centerY = gridRows * 0.49;
-  const camDist = 3.15;
+  const { camDist, fov, aspectX, centerX, centerY } = getSceneMetrics();
 
   const keyL = normalize3(-0.55, 0.75, 0.6);
-  const fade = 1 - smoothstep(1.8, 3.1, bt);
+  const fade = 1 - smoothstep(2.6, 4.1, bt);
 
   for (let i = 0; i < burstParticles.length; i++) {
     const p = burstParticles[i];
-    p.x += (p.vx + Math.sin(bt * 2.8 + p.swirlPhase) * 0.32) * dt;
-    p.y += (p.vy + Math.cos(bt * 2.2 + p.swirlPhase) * 0.14) * dt;
-    p.z += p.vz * dt;
-    p.vx *= Math.pow(0.45, dt);
-    p.vy = p.vy * Math.pow(0.55, dt) - 0.38 * dt;
-    p.vz *= Math.pow(0.45, dt);
+    if (p.isCascade) {
+      p.x += (p.vx + Math.sin(bt * 2.4 + p.swirlPhase) * 0.38) * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.vy -= 0.45 * dt;
+    } else {
+      p.x += (p.vx + Math.sin(bt * 2.8 + p.swirlPhase) * 0.32) * dt;
+      p.y += (p.vy + Math.cos(bt * 2.2 + p.swirlPhase) * 0.12) * dt;
+      p.z += p.vz * dt;
+      p.vx *= Math.pow(0.55, dt);
+      p.vy = p.vy * Math.pow(0.75, dt) - 1.45 * dt;
+      p.vz *= Math.pow(0.55, dt);
+    }
     p.spin += p.spinVel * dt;
 
     const depth = camDist - p.z;
@@ -1069,28 +1397,32 @@ function draw() {
     if (root) root.classList.remove("ready");
     simTime += dt;
     burstTime += dt;
-    const roseFade = 1 - smoothstep(0.0, 0.25, burstTime);
+    const roseFade = 1 - smoothstep(0.0, 0.28, burstTime);
     drawSingleRoseScene(simTime, roseFade);
     drawBurstParticles(dt, burstTime);
-    if (burstTime >= 1.35) {
+    if (!loginTriggeredFromBurst && burstTime >= 0.42) {
+      loginTriggeredFromBurst = true;
       startArasakaLogin();
     }
-  } else if (stage === "login" || stage === "portfolio") {
+  } else if (stage === "login" || stage === "hack" || stage === "portfolio") {
     if (root) root.classList.remove("ready");
     simTime += dt;
     bgColor = "#070405";
-    const minDim = Math.min(gridCols * cellW, gridRows * cellH);
-    const fov = (minDim * 1.28) / cellH;
-    const mx = mouseX > 0 ? (mouseX / Math.max(1, width) - 0.5) * 3.5 : 0;
-    const my = mouseY > 0 ? (mouseY / Math.max(1, height) - 0.5) * 2.0 : 0;
-    drawStarsLayer(simTime * 0.85, 3.15, fov, cellH / cellW, gridCols * 0.5 - mx, gridRows * 0.49 - my, true);
+    const { camDist, fov, aspectX, centerX, centerY, halfWorldW, halfWorldH } = getSceneMetrics();
+    const allowHover = isFinePointer() && mouseX > 0;
+    const mx = allowHover ? (mouseX / Math.max(1, width) - 0.5) * 3.5 : 0;
+    const my = allowHover && mouseY > 0 ? (mouseY / Math.max(1, height) - 0.5) * 2.0 : 0;
+    drawStarsLayer(simTime * 0.85, camDist, fov, aspectX, centerX - mx, centerY - my, halfWorldW, halfWorldH, true);
     if (stage === "login" && burstParticles.length > 0) {
       burstTime += dt;
-      if (burstTime < 3.15) {
+      if (burstTime < 4.15) {
         drawBurstParticles(dt, burstTime);
       } else {
         burstParticles = [];
       }
+    }
+    if (stage === "hack") {
+      drawHackTransition(dt);
     }
   }
 
