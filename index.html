@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <meta name="referrer" content="no-referrer" />
   <title>Capricorn</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" href="favicon.ico" sizes="any" />
+  <script src="boot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -12,18 +19,91 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.2/p5.min.js"></script>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.2/p5.min.js"
+    integrity="sha512-1YMgn4j8cIL91s14ByDGmHtBU6+F8bWOMcF47S0cRO3QNm8SKPNexy4s3OCim9fABUtO++nJMtcpWbINWjMSzQ=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
 </head>
 <body>
   <main id="canvas-root" aria-label="Interactive 3D ASCII rose"></main>
 
+  <section id="arasaka-login" class="arasaka-login" aria-hidden="true" aria-label="Arasaka Security Login">
+    <div class="arasaka-edge-bar" aria-hidden="true">
+      <span>ARASAKA OS V024.11.980</span>
+    </div>
+
+    <div class="arasaka-portal-grid">
+      <div class="arasaka-brand-col">
+        <svg class="arasaka-crest" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="7.5" />
+          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+        </svg>
+        <div class="arasaka-wordmark">arasaka</div>
+        <div class="arasaka-corp">CORPORATION</div>
+      </div>
+
+      <div class="arasaka-auth-col">
+        <div class="arasaka-sec-label">SECURITY LOGIN</div>
+        <div class="arasaka-uid-box" role="status" aria-live="polite">
+          <span class="uid-prefix">UID</span><span id="arasaka-uid-value" class="uid-value"></span><span class="uid-cursor">_</span>
+        </div>
+        <div class="arasaka-slash-row" aria-hidden="true">
+          <span class="arasaka-slashes">///////////</span>
+          <span class="arasaka-rule"></span>
+        </div>
+        <div class="arasaka-net-meta">
+          <div>CURR_NETWORK: <span class="meta-red">ACN002077</span></div>
+          <div>NL_PORT_STATUS: <span class="meta-red">OPEN</span></div>
+        </div>
+        <div id="arasaka-login-status" class="arasaka-status">AWAITING CREDENTIALS...</div>
+      </div>
+    </div>
+
+    <div class="arasaka-corner-badge" aria-hidden="true">
+      <div class="corner-top">
+        <svg class="corner-icon" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
+          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+        </svg>
+        <span class="corner-name">arasaka</span>
+      </div>
+      <div class="corner-sub">
+        <span class="corner-line"></span>
+        <span>アラサカ社</span>
+      </div>
+    </div>
+  </section>
+
   <div id="portfolio" class="portfolio" aria-hidden="true">
     <header class="topbar">
-      <a href="#top" class="brand">CAPRI</a>
+      <a href="#top" class="brand" aria-label="Arasaka">
+        <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
+          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+        </svg>
+        <span class="brand-text">Arasaka</span>
+      </a>
       <nav class="topnav" aria-label="Primary">
         <a href="#overview">[01 overview]</a>
-        <a href="privacy.html">[02 privacy]</a>
-        <a href="terms.html">[03 terms]</a>
+        <a href="privacy">[02 privacy]</a>
+        <a href="terms">[03 terms]</a>
       </nav>
       <button id="btn-replay-rose" class="replay-btn" type="button" title="Replay 3D ASCII rose">
         [ replay rose ]
@@ -58,8 +138,8 @@
       <footer class="footer">
         <span>CAPRI // CHAOS IN CODE</span>
         <nav class="footer-nav" aria-label="Legal">
-          <a href="privacy.html">[ privacy ]</a>
-          <a href="terms.html">[ terms ]</a>
+          <a href="privacy">[ privacy ]</a>
+          <a href="terms">[ terms ]</a>
         </nav>
         <button id="btn-footer-replay" class="footer-link" type="button">[ return to rose (R) ]</button>
       </footer>

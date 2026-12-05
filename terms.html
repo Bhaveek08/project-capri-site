@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <meta name="referrer" content="no-referrer" />
   <title>Capricorn - Terms of Use</title>
   <meta name="description" content="Terms of Use for the Capricorn website and the Capri Discord bot." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,17 +23,28 @@
 <body class="portfolio-active">
   <div class="portfolio">
     <header class="topbar">
-      <a href="index.html" class="brand">CAPRI</a>
+      <a href="./#home" class="brand" aria-label="Arasaka">
+        <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
+          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+        </svg>
+        <span class="brand-text">Arasaka</span>
+      </a>
       <nav class="topnav" aria-label="Primary">
-        <a href="index.html">[01 overview]</a>
-        <a href="privacy.html">[02 privacy]</a>
-        <a href="terms.html" aria-current="page">[03 terms]</a>
+        <a href="./#home">[01 overview]</a>
+        <a href="privacy">[02 privacy]</a>
+        <a href="terms" aria-current="page">[03 terms]</a>
       </nav>
     </header>
 
     <main class="shell">
       <article class="legal-doc">
-        <a class="back-link" href="index.html">[ &lt;- back ]</a>
+        <a class="back-link" href="./#home">[ &lt;- back ]</a>
         <h1>Terms of Use</h1>
         <p class="legal-sub">LAST UPDATED: 27 NOVEMBER 2026</p>
 
@@ -45,7 +62,7 @@
 
         <h2>3. Acceptable Use</h2>
         <ul>
-          <li>Use of the bot must comply with Discord's <a href="https://discord.com/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://discord.com/guidelines" target="_blank" rel="noopener">Community Guidelines</a>.</li>
+          <li>Use of the bot must comply with Discord's <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="https://discord.com/guidelines" target="_blank" rel="noopener noreferrer">Community Guidelines</a>.</li>
           <li>You may not use Capri for unlawful activity, harassment, generating illegal content, or attempting to exploit, disrupt, overload, or reverse-engineer the bot or website.</li>
           <li>You may not misrepresent AI-generated output as human-authored where doing so would deceive or cause harm.</li>
         </ul>
@@ -66,8 +83,8 @@
       <footer class="footer">
         <span>CAPRI // CHAOS IN CODE</span>
         <nav class="footer-nav" aria-label="Legal">
-          <a href="index.html">[ home ]</a>
-          <a href="privacy.html">[ privacy ]</a>
+          <a href="./#home">[ home ]</a>
+          <a href="privacy">[ privacy ]</a>
         </nav>
       </footer>
     </main>

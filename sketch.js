@@ -27,6 +27,10 @@ const PALETTE = {
   starBlue: [166, 206, 252],
   starGold: [248, 214, 146],
   starGlint: [252, 248, 255],
+  arasakaRed: [230, 0, 24],
+  arasakaCrimson: [168, 10, 26],
+  arasakaEmber: [255, 68, 82],
+  arasakaAsh: [216, 198, 200],
 };
 
 const TIMELINE = {
@@ -38,8 +42,9 @@ const TIMELINE = {
   fallStart: 4.8,
 };
 
-// Tap-to-explode stays locked until the single rose has fully bloomed
-const ROSE_READY_TIME = TIMELINE.openStart + TIMELINE.openDur;
+const TAP_HINT_TIME = 2.0;
+// Tap-to-explode unlocks once the "tap the rose" prompt appears
+const ROSE_READY_TIME = TAP_HINT_TIME;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -368,10 +373,11 @@ let staticPoints = [];
 let stars = [];
 let fallingPetals = [];
 
-let stage = "rose"; // "rose" -> "burst" -> "aftermath"
+let stage = "rose"; // "rose" -> "burst" -> "login" -> "portfolio"
 let simTime = 0;
 let burstTime = 0;
 let burstParticles = [];
+let loginTimers = [];
 
 let isPaused = false;
 let userYaw = 0;
@@ -451,7 +457,17 @@ function setup() {
     }
   });
 
+  window.addEventListener("pointercancel", () => {
+    isDragging = false;
+    root.classList.remove("orbiting");
+  });
+
   initPortfolioUI();
+
+  if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
+    stage = "portfolio";
+    showPortfolioLayer(true);
+  }
 }
 
 function initPortfolioUI() {
@@ -459,24 +475,129 @@ function initPortfolioUI() {
   const footerReplay = document.getElementById("btn-footer-replay");
   if (replayBtn) replayBtn.addEventListener("click", resetToRose);
   if (footerReplay) footerReplay.addEventListener("click", resetToRose);
+
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
+      clearLoginTimers();
+      hideLoginPortal();
+      stage = "portfolio";
+      showPortfolioLayer(true);
+    }
+  });
 }
 
-function showPortfolioLayer() {
+function clearLoginTimers() {
+  for (let i = 0; i < loginTimers.length; i++) {
+    clearTimeout(loginTimers[i]);
+  }
+  loginTimers = [];
+}
+
+function hideLoginPortal() {
+  const loginEl = document.getElementById("arasaka-login");
+  if (!loginEl) return;
+  loginEl.classList.remove("active", "granted", "exiting");
+  loginEl.setAttribute("aria-hidden", "true");
+}
+
+function startArasakaLogin() {
+  stage = "login";
+  clearLoginTimers();
+
+  const loginEl = document.getElementById("arasaka-login");
+  const uidValueEl = document.getElementById("arasaka-uid-value");
+  const statusEl = document.getElementById("arasaka-login-status");
+
+  if (!loginEl || !uidValueEl || !statusEl) {
+    stage = "portfolio";
+    showPortfolioLayer();
+    return;
+  }
+
+  uidValueEl.textContent = "";
+  statusEl.textContent = "AWAITING CREDENTIALS...";
+  loginEl.classList.remove("granted", "exiting");
+  loginEl.classList.add("active");
+  loginEl.setAttribute("aria-hidden", "false");
+
+  const targetUid = "************";
+  const typeStartMs = 420;
+  const charDelayMs = 62;
+
+  for (let i = 1; i <= targetUid.length; i++) {
+    loginTimers.push(
+      setTimeout(() => {
+        if (stage !== "login") return;
+        uidValueEl.textContent = targetUid.slice(0, i);
+        if (i === 1) {
+          statusEl.textContent = "VERIFYING BIOMETRIC HASH...";
+        }
+      }, typeStartMs + i * charDelayMs)
+    );
+  }
+
+  const typedDoneMs = typeStartMs + targetUid.length * charDelayMs;
+
+  loginTimers.push(
+    setTimeout(() => {
+      if (stage !== "login") return;
+      statusEl.textContent = "DECRYPTING PERSONALITY CONSTRUCT...";
+    }, typedDoneMs + 220)
+  );
+
+  loginTimers.push(
+    setTimeout(() => {
+      if (stage !== "login") return;
+      loginEl.classList.add("granted");
+      statusEl.textContent = "ACCESS GRANTED // NEURAL LINK ACTIVE";
+    }, typedDoneMs + 720)
+  );
+
+  loginTimers.push(
+    setTimeout(() => {
+      if (stage !== "login") return;
+      loginEl.classList.add("exiting");
+      stage = "portfolio";
+      showPortfolioLayer();
+    }, typedDoneMs + 1320)
+  );
+
+  loginTimers.push(
+    setTimeout(() => {
+      hideLoginPortal();
+    }, typedDoneMs + 1800)
+  );
+}
+
+function showPortfolioLayer(skipHistory) {
   document.documentElement.classList.add("portfolio-active");
   document.body.classList.add("portfolio-active");
   const port = document.getElementById("portfolio");
   if (port) port.setAttribute("aria-hidden", "false");
+  if (!skipHistory && window.location.hash !== "#home") {
+    history.replaceState(null, "", "#home");
+  }
 }
 
 function resetToRose() {
+  clearLoginTimers();
+  hideLoginPortal();
   stage = "rose";
   simTime = 0;
   burstTime = 0;
   burstParticles = [];
+  isPaused = false;
+  userYaw = 0;
+  userPitch = 0;
+  targetYaw = 0;
+  targetPitch = 0;
   document.documentElement.classList.remove("portfolio-active");
   document.body.classList.remove("portfolio-active");
   const port = document.getElementById("portfolio");
   if (port) port.setAttribute("aria-hidden", "true");
+  if (window.location.hash) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
   window.scrollTo(0, 0);
 }
 
@@ -486,9 +607,10 @@ function windowResized() {
 }
 
 function keyPressed() {
+  if (keyIsDown(CONTROL) || keyIsDown(ALT)) return;
   if (key === "r" || key === "R") {
     resetToRose();
-  } else if (key === " " && stage !== "portfolio") {
+  } else if (key === " " && stage === "rose") {
     isPaused = !isPaused;
     return false;
   }
@@ -602,7 +724,7 @@ function shadeColor(pal, lum, flashAmt, rimBoost) {
   return [rCol, gCol, bCol];
 }
 
-function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY) {
+function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY, arasakaMode = false) {
   for (let i = 0; i < stars.length; i++) {
     const st = stars[i];
     const sx = 3.2 * st.g0 - 1.6 + 0.04 * Math.sin(t * 0.5 + st.g5 * TAU);
@@ -614,16 +736,16 @@ function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY) {
     const glow = clamp(0.30 + 0.35 * st.g5 + Math.pow(peak, 1.5), 0, 1.35);
 
     const mod = st.g2 % 0.25;
-    let colArr = PALETTE.starGlint;
+    let colArr = arasakaMode ? PALETTE.arasakaAsh : PALETTE.starGlint;
     let isGlint = true;
     if (mod < 0.045) {
-      colArr = PALETTE.starPink;
+      colArr = arasakaMode ? PALETTE.arasakaRed : PALETTE.starPink;
       isGlint = false;
     } else if (mod < 0.08) {
-      colArr = PALETTE.starBlue;
+      colArr = arasakaMode ? PALETTE.arasakaCrimson : PALETTE.starBlue;
       isGlint = false;
     } else if (mod < 0.125) {
-      colArr = PALETTE.starGold;
+      colArr = arasakaMode ? PALETTE.arasakaEmber : PALETTE.starGold;
       isGlint = false;
     }
 
@@ -660,6 +782,27 @@ function drawStarsLayer(t, camDist, fov, aspectX, centerX, centerY) {
         }
       }
     }
+  }
+}
+
+function drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov) {
+  if (t < TAP_HINT_TIME || fadeOut <= 0.01) return;
+  const appear = smoothstep(TAP_HINT_TIME, TAP_HINT_TIME + 0.7, t);
+  const pulse = 0.74 + 0.26 * Math.sin((t - TAP_HINT_TIME) * 2.8);
+  const intensity = appear * pulse * fadeOut;
+
+  const text = "tap the rose";
+  const startCol = Math.floor((gridCols - text.length) * 0.5);
+  const stemBottomRow = Math.round(centerY + (1.16 * fov) / 3.15);
+  const row = clamp(Math.max(Math.round(gridRows * 0.9), stemBottomRow), 1, gridRows - 2);
+
+  const r = Math.round(252 * intensity);
+  const g = Math.round((156 + 44 * pulse) * intensity);
+  const b = Math.round((176 + 38 * pulse) * intensity);
+
+  for (let i = -1; i <= text.length; i++) {
+    const ch = i >= 0 && i < text.length ? text[i] : " ";
+    plotCell(startCol + i, row, 12, ch, r, g, b);
   }
 }
 
@@ -859,6 +1002,8 @@ function drawSingleRoseScene(t, fadeOut) {
       }
     }
   }
+
+  drawTapRoseAsciiPrompt(t, fadeOut, centerY, fov);
 }
 
 function drawBurstParticles(dt, bt) {
@@ -927,21 +1072,26 @@ function draw() {
     const roseFade = 1 - smoothstep(0.0, 0.25, burstTime);
     drawSingleRoseScene(simTime, roseFade);
     drawBurstParticles(dt, burstTime);
-    if (burstTime >= 1.45 && !document.body.classList.contains("portfolio-active")) {
-      showPortfolioLayer();
+    if (burstTime >= 1.35) {
+      startArasakaLogin();
     }
-    if (burstTime >= 3.15) {
-      stage = "portfolio";
-    }
-  } else if (stage === "portfolio") {
+  } else if (stage === "login" || stage === "portfolio") {
     if (root) root.classList.remove("ready");
     simTime += dt;
-    bgColor = "#040816";
+    bgColor = "#070405";
     const minDim = Math.min(gridCols * cellW, gridRows * cellH);
     const fov = (minDim * 1.28) / cellH;
     const mx = mouseX > 0 ? (mouseX / Math.max(1, width) - 0.5) * 3.5 : 0;
     const my = mouseY > 0 ? (mouseY / Math.max(1, height) - 0.5) * 2.0 : 0;
-    drawStarsLayer(simTime * 0.85, 3.15, fov, cellH / cellW, gridCols * 0.5 - mx, gridRows * 0.49 - my);
+    drawStarsLayer(simTime * 0.85, 3.15, fov, cellH / cellW, gridCols * 0.5 - mx, gridRows * 0.49 - my, true);
+    if (stage === "login" && burstParticles.length > 0) {
+      burstTime += dt;
+      if (burstTime < 3.15) {
+        drawBurstParticles(dt, burstTime);
+      } else {
+        burstParticles = [];
+      }
+    }
   }
 
   const ctx = drawingContext;
