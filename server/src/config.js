@@ -55,13 +55,17 @@ function loadConfig(overrides = {}) {
     jwtSecret,
     encryptionKey,
     jwtIssuer: env.JWT_ISSUER || "project-capri.tech",
-    jwtAudience: env.JWT_AUDIENCE || "capri-forums",
+    jwtAudience: env.JWT_AUDIENCE || "arasaka-forums",
     corsOrigins,
     trustedProxyCidrs: parseList(
       env.TRUSTED_PROXY_CIDRS || "127.0.0.1/32,::1/128,172.16.0.0/12,10.0.0.0/8"
     ),
     cookieSecure: env.COOKIE_SECURE === "true",
     uploadDir: env.UPLOAD_DIR || "",
+    adminEmail: (env.ADMIN_EMAIL || "tarushagrawal5@gmail.com").trim().toLowerCase(),
+    adminUsername: (env.ADMIN_USERNAME || "zipi").trim().toLowerCase(),
+    skipEmailMxCheck: env.SKIP_EMAIL_MX_CHECK === "true",
+    serveStatic: env.SERVE_STATIC === "true",
     capriLlmUrl: env.CAPRI_LLM_URL || "",
     capriLlmKey: env.CAPRI_LLM_KEY || "",
     capriLlmModel: env.CAPRI_LLM_MODEL || "",

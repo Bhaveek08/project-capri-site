@@ -35,7 +35,7 @@ class MemoryStore {
     };
   }
 
-  async createUser({ username, email, passwordHash, displayName }) {
+  async createUser({ username, email, passwordHash, displayName, role = "member" }) {
     const uLow = username.toLowerCase();
     const eLow = email.toLowerCase();
     if (this.byUsername.has(uLow)) throw new Error("USERNAME_TAKEN");
@@ -43,21 +43,22 @@ class MemoryStore {
 
     const now = new Date().toISOString();
     const id = randomId();
+    const safeRole = role === "admin" ? "admin" : "member";
     const user = {
       id,
       username,
       usernameLower: uLow,
       email,
       emailLower: eLow,
-      emailVerified: false,
+      emailVerified: true,
       displayName: displayName || username,
       bio: "",
       statusText: "ONLINE",
       websiteUrl: "",
-      accentTag: "[ MEMBER ]",
+      accentTag: safeRole === "admin" ? "[ ADMIN ]" : "[ MEMBER ]",
       avatarUrl: "",
       bannerUrl: "",
-      role: "member",
+      role: safeRole,
       strikes: 0,
       mutedUntil: null,
       suspended: false,
@@ -310,6 +311,36 @@ class MemoryStore {
     }
     posts.sort((a, b) => (a.createdAt > b.createdAt ? 1 : -1));
     return { thread: ht, posts };
+  }
+
+  async setThreadFlag(threadId, field, value) {
+    const t = this.threads.get(threadId);
+    if (!t) return null;
+    if (field === "pinned") t.pinned = Boolean(value);
+    else if (field === "locked") t.locked = Boolean(value);
+    else if (field === "hidden") t.hidden = Boolean(value);
+    t.updatedAt = new Date().toISOString();
+    return this.hydrateThread(t) || { id: t.id, hidden: t.hidden };
+  }
+
+  async hidePost(postId) {
+    const p = this.posts.get(postId);
+    if (!p) return false;
+    p.hidden = true;
+    const t = this.threads.get(p.threadId);
+    if (t && t.replyCount > 0) t.replyCount -= 1;
+    return true;
+  }
+
+  async clearUserStrikes(username) {
+    const id = this.byUsername.get(String(username || "").toLowerCase());
+    if (!id) return null;
+    const u = this.users.get(id);
+    if (!u) return null;
+    u.strikes = 0;
+    u.mutedUntil = null;
+    u.suspended = false;
+    return this.toPublicUser(u);
   }
 
   async createPost({ threadId, authorId, body }) {

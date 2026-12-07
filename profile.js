@@ -1,4 +1,4 @@
-// Capri Profile & Editor Frontend (DOM APIs only)
+// Arasaka Profile & Editor Frontend (DOM APIs only)
 
 (function () {
   "use strict";
@@ -33,7 +33,6 @@
     const bannerSrc = window.CapriApi.safeImageSrc(p.bannerUrl);
     if (bannerSrc) {
       const img = document.createElement("img");
-      img.className = "banner-img";
       img.src = bannerSrc;
       img.alt = p.username + " banner";
       bannerEl.appendChild(img);
@@ -44,26 +43,22 @@
     const avSrc = window.CapriApi.safeImageSrc(p.avatarUrl);
     if (avSrc) {
       const img = document.createElement("img");
-      img.className = "profile-avatar-img";
       img.src = avSrc;
       img.alt = p.username + " avatar";
       avBox.appendChild(img);
     } else {
       const fallback = document.createElement("span");
-      fallback.className = "profile-avatar-fallback";
       fallback.textContent = (p.username || "?").slice(0, 2).toUpperCase();
       avBox.appendChild(fallback);
     }
 
     $("prof-display-name").textContent = p.displayName || p.username;
-    $("prof-accent-tag").textContent = p.accentTag || "[ MEMBER ]";
+    $("prof-accent-tag").textContent = p.accentTag || (p.role === "admin" ? "[ ADMIN ]" : "[ MEMBER ]");
     $("prof-handle").textContent = "@" + p.username + " · " + String(p.role || "member").toUpperCase();
-    $("prof-status").textContent = p.statusText ? "// " + p.statusText : "";
+    $("prof-status").textContent = p.statusText || "";
     $("prof-bio").textContent = p.bio || "No bio set yet.";
 
     const webEl = $("prof-website");
-    const safeWeb = window.CapriApi.safeImageSrc(p.websiteUrl);
-    // Website uses https URL check directly
     let validHttps = "";
     if (p.websiteUrl) {
       try {
@@ -82,9 +77,9 @@
     }
 
     $("prof-standing").textContent =
-      p.strikes > 0 ? "CAPRI STANDING: " + p.strikes + " STRIKE(S)" : "CAPRI STANDING: CLEAR";
+      p.strikes > 0 ? "Capri Strikes: " + p.strikes : "Standing: Clear";
     $("prof-joined").textContent = p.createdAt
-      ? "JOINED: " + new Date(p.createdAt).toLocaleDateString()
+      ? "Joined " + new Date(p.createdAt).toLocaleDateString()
       : "";
   }
 
@@ -100,12 +95,12 @@
 
     const badge = $("twofa-status-badge");
     if (u.totpEnabled) {
-      badge.textContent = "2FA: ENABLED";
+      badge.textContent = "Enabled";
       hide($("btn-start-2fa"));
       show($("disable-2fa-pw"));
       show($("btn-disable-2fa"));
     } else {
-      badge.textContent = "2FA: DISABLED";
+      badge.textContent = "Disabled";
       show($("btn-start-2fa"));
       hide($("disable-2fa-pw"));
       hide($("btn-disable-2fa"));
@@ -134,20 +129,20 @@
         body: { data: b64 },
       });
       $(targetInputId).value = res.url;
-      setMsg($("edit-msg"), "Image validated & EXIF-stripped (" + res.bytes + " bytes). Click [ save profile ].", true);
+      setMsg($("edit-msg"), "Image validated & EXIF-stripped (" + res.bytes + " bytes). Click Save Profile.", true);
     } catch (err) {
       setMsg($("edit-msg"), err.message);
     }
   }
 
   async function loadPage() {
-    const statusEl = $("prof-node-status");
+    if (window.CapriApi.hasConfiguredBackend && !window.CapriApi.hasConfiguredBackend()) {
+      show($("profile-guest-notice"));
+      return;
+    }
     try {
       await window.CapriApi.request("/api/health");
-      statusEl.textContent = "[ NODE: CONNECTED ]";
-      statusEl.classList.add("online");
     } catch {
-      statusEl.textContent = "[ NODE: OFFLINE ]";
       show($("profile-guest-notice"));
       return;
     }
@@ -169,7 +164,7 @@
           "/api/profiles/" + encodeURIComponent(requestedUser)
         );
         renderProfileCard(res.profile);
-      } catch (err) {
+      } catch {
         show($("profile-guest-notice"));
         return;
       }

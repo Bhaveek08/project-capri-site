@@ -29,6 +29,7 @@ async function createTestHarness() {
     CORS_ORIGIN: "https://project-capri.tech,http://localhost:8080",
     TRUSTED_PROXY_CIDRS: "10.0.0.0/8",
     COOKIE_SECURE: "false",
+    SKIP_EMAIL_MX_CHECK: "true",
   });
   const store = new MemoryStore();
   await store.init();
@@ -248,18 +249,57 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     const gqlRes = await srv.request("POST", "/graphql", { body: "{}" });
     assert.equal(gqlRes.status, 404);
 
-    // Register user
+    // Reject >16 char username, disposable email, and weak password
+    const longUser = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: { username: "this_username_is_17", email: "zipi_test@gmail.com", password: "Delta99!Shield#26" },
+    });
+    assert.equal(longUser.status, 400);
+
+    const fakeEmail = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: { username: "valid_user1", email: "bad@mailinator.com", password: "Delta99!Shield#26" },
+    });
+    assert.equal(fakeEmail.status, 400);
+
+    const weakPw = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: { username: "valid_user1", email: "user1@gmail.com", password: "valid_user1_A!" },
+    });
+    assert.equal(weakPw.status, 400);
+
+    // Register configured admin (zipi + tarushagrawal5@gmail.com)
+    const adminReg = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: {
+        username: "zipi",
+        email: "tarushagrawal5@gmail.com",
+        password: "Vault99!Quantum#26",
+      },
+    });
+    assert.equal(adminReg.status, 201);
+    const adminData = adminReg.json();
+    assert.equal(adminData.user.role, "admin");
+
+    // Register normal user
     const regRes = await srv.request("POST", "/api/auth/register", {
       headers: { "Content-Type": "application/json" },
       body: {
         username: "capri_tester",
-        email: "tester@example.com",
-        password: "StrongPassword#2026!",
+        email: "tester@gmail.com",
+        password: "Delta99!Shield#26",
       },
     });
     assert.equal(regRes.status, 201);
     const regData = regRes.json();
+    assert.equal(regData.user.role, "member");
     const token = regData.token;
+
+    // Regular member cannot access admin endpoints
+    const nonAdmin = await srv.request("POST", "/api/admin/users/capri_tester/unmute", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(nonAdmin.status, 403);
 
     // SQLi attempt in login must fail cleanly
     const sqliRes = await srv.request("POST", "/api/auth/login", {
@@ -286,7 +326,7 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     // Replaying the same 2FA code at login must be blocked
     const replayLogin = await srv.request("POST", "/api/auth/login", {
       headers: { "Content-Type": "application/json" },
-      body: { identifier: "capri_tester", password: "StrongPassword#2026!", totpCode: code },
+      body: { identifier: "capri_tester", password: "Delta99!Shield#26", totpCode: code },
     });
     assert.equal(replayLogin.status, 401);
 
@@ -309,12 +349,36 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     });
     assert.equal(okProfile.status, 200);
 
-    // Create clean forum thread
+    // Create clean forum thread in matching TECH section
     const goodThread = await srv.request("POST", "/api/threads", {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: { category: "TECH", title: "Security Check", body: "Parameterized queries active." },
+      body: { category: "TECH", title: "SQL Security Check", body: "Parameterized queries and postgres RLS active." },
     });
     assert.equal(goodThread.status, 201);
+    const goodThreadId = goodThread.json().thread.id;
+
+    // Admin (zipi) can pin thread
+    const pinRes = await srv.request("POST", `/api/admin/threads/${goodThreadId}/pin`, {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminData.token}` },
+      body: { pinned: true },
+    });
+    assert.equal(pinRes.status, 200);
+    assert.equal(pinRes.json().thread.pinned, true);
+
+    // Capri Moderator detects wrong topic section (SUPPORT question placed in SHOWCASE)
+    const wrongSection = await srv.request("POST", "/api/threads", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: { category: "SHOWCASE", title: "Help! Login error", body: "My account is broken and cannot login, how do i fix this crash?" },
+    });
+    assert.equal(wrongSection.status, 422);
+    assert.equal(wrongSection.json().suggestedCategory, "SUPPORT");
+
+    // Capri Moderator strictly blocks ANY personal information (even without shaming phrases)
+    const piiBlock = await srv.request("POST", "/api/threads", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: { category: "GENERAL", title: "Reach out to me", body: "Message me at john.doe.private@gmail.com" },
+    });
+    assert.equal(piiBlock.status, 422);
 
     // Moderator Bot Capri blocks cyberbullying, public shaming/doxxing, and hate speech
     const bullyRes = await srv.request("POST", "/api/threads", {
@@ -323,17 +387,7 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     });
     assert.equal(bullyRes.status, 422);
 
-    const doxRes = await srv.request("POST", "/api/threads", {
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: {
-        category: "GENERAL",
-        title: "Expose this person",
-        body: "Publicly shame them! Here is their address and SSN 123-45-6789",
-      },
-    });
-    assert.equal(doxRes.status, 422);
-
-    // After 4 strikes (>=3), user should be auto-muted on next post attempt
+    // After 3 strikes (1 personal_info + 2 cyberbullying = 3), user is auto-muted
     const mutedRes = await srv.request("POST", "/api/threads", {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: { category: "GENERAL", title: "Hello again", body: "Testing mute state" },
@@ -360,7 +414,7 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     // Brute-force lockout test on a second account
     await srv.request("POST", "/api/auth/register", {
       headers: { "Content-Type": "application/json" },
-      body: { username: "lock_target", email: "lock@example.com", password: "ValidPassword#99" },
+      body: { username: "lock_target", email: "lock@gmail.com", password: "Omega77!Cipher#99" },
     });
     for (let i = 0; i < 5; i++) {
       const r = await srv.request("POST", "/api/auth/login", {
@@ -371,7 +425,7 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
     }
     const locked = await srv.request("POST", "/api/auth/login", {
       headers: { "Content-Type": "application/json" },
-      body: { identifier: "lock_target", password: "ValidPassword#99" },
+      body: { identifier: "lock_target", password: "Omega77!Cipher#99" },
     });
     assert.equal(locked.status, 423);
   } finally {

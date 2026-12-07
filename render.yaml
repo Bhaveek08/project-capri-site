@@ -1,0 +1,47 @@
+# 1-Click Render Blueprint for Arasaka Forums Backend (Node API + Postgres + Redis)
+# Deploy via: https://render.com/deploy -> Connect Bhaveek08/project-capri-site
+
+databases:
+  - name: capri-postgres
+    plan: free
+    databaseName: capri
+    user: capri_app
+
+services:
+  - type: redis
+    name: capri-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: capri-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: capri-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: capri-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://project-capri.tech
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ADMIN_EMAIL
+        value: tarushagrawal5@gmail.com
+      - key: ADMIN_USERNAME
+        value: zipi

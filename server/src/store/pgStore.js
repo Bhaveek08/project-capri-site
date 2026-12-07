@@ -49,14 +49,16 @@ class PgStore {
     };
   }
 
-  async createUser({ username, email, passwordHash, displayName }) {
+  async createUser({ username, email, passwordHash, displayName, role = "member" }) {
+    const safeRole = role === "admin" ? "admin" : "member";
+    const accentTag = safeRole === "admin" ? "[ ADMIN ]" : "[ MEMBER ]";
     return this.withUserContext(null, async (c) => {
       try {
         const res = await c.query(
-          `INSERT INTO users (username, username_lower, email, email_lower, display_name, status_text, accent_tag)
-           VALUES ($1, $2, $3, $4, $5, 'ONLINE', '[ MEMBER ]')
+          `INSERT INTO users (username, username_lower, email, email_lower, email_verified, display_name, status_text, accent_tag, role)
+           VALUES ($1, $2, $3, $4, TRUE, $5, 'ONLINE', $6, $7)
            RETURNING *`,
-          [username, username.toLowerCase(), email, email.toLowerCase(), displayName || username]
+          [username, username.toLowerCase(), email, email.toLowerCase(), displayName || username, accentTag, safeRole]
         );
         const user = res.rows[0];
         await c.query("SELECT set_config('app.current_user_id', $1, true)", [user.id]);
@@ -403,6 +405,39 @@ class PgStore {
         },
       })),
     };
+  }
+
+  async setThreadFlag(threadId, field, value) {
+    const allowed = { pinned: "pinned", locked: "locked", hidden: "hidden" };
+    const col = allowed[field];
+    if (!col) return null;
+    await this.pool.query(
+      `UPDATE forum_threads SET ${col} = $2, updated_at = NOW() WHERE id = $1`,
+      [threadId, Boolean(value)]
+    );
+    return (await this.getThreadWithPosts(threadId))?.thread || { id: threadId, hidden: Boolean(value) };
+  }
+
+  async hidePost(postId) {
+    const res = await this.pool.query(
+      "UPDATE forum_posts SET hidden = TRUE, updated_at = NOW() WHERE id = $1 RETURNING thread_id",
+      [postId]
+    );
+    if (!res.rows.length) return false;
+    await this.pool.query(
+      "UPDATE forum_threads SET reply_count = GREATEST(0, reply_count - 1) WHERE id = $1",
+      [res.rows[0].thread_id]
+    );
+    return true;
+  }
+
+  async clearUserStrikes(username) {
+    const res = await this.pool.query(
+      `UPDATE users SET strikes = 0, muted_until = NULL, suspended = FALSE, updated_at = NOW()
+       WHERE username_lower = LOWER($1) RETURNING *`,
+      [String(username || "")]
+    );
+    return res.rows.length ? this.mapPublicUser(res.rows[0]) : null;
   }
 
   async createPost({ threadId, authorId, body }) {

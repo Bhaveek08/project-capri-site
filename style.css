@@ -434,6 +434,10 @@ body.portfolio-active #canvas-root {
 
 html.portfolio-active .portfolio,
 body.portfolio-active .portfolio {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -545,22 +549,25 @@ body.portfolio-active::before {
 
 .shell {
   width: min(1120px, 100%);
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   margin: 0 auto;
   padding:
     0
     max(18px, clamp(18px, 5vw, 48px))
-    max(36px, calc(28px + env(safe-area-inset-bottom)))
+    max(28px, calc(20px + env(safe-area-inset-bottom)))
     max(18px, clamp(18px, 5vw, 48px));
 }
 
 /* -- Hero -------------------------------------------------- */
 .hero {
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: 1.2fr 0.9fr;
   align-items: center;
   gap: clamp(28px, 5vw, 64px);
-  min-height: calc(100dvh - 140px);
-  padding: 48px 0 36px;
+  padding: 40px 0 32px;
 }
 
 .portfolio.breach-reveal .hero-title {
@@ -816,11 +823,12 @@ body.portfolio-active::before {
   border-bottom-color: var(--text);
 }
 
-/* -- Footer ------------------------------------------------ */
+/* -- Footer (pinned at bottom with clear border) ---------- */
 .footer {
-  margin-top: 40px;
-  padding-top: 22px;
-  border-top: 1px dashed var(--edge);
+  margin-top: auto;
+  padding-top: 20px;
+  padding-bottom: 4px;
+  border-top: 1px solid var(--edge-bright);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -865,14 +873,11 @@ body.portfolio-active::before {
 
 @media (max-width: 860px) {
   .topbar {
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
   }
 
   .topnav {
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 10px 14px;
+    gap: 14px;
   }
 
   .topnav a {
@@ -881,7 +886,6 @@ body.portfolio-active::before {
 
   .hero {
     grid-template-columns: 1fr;
-    min-height: auto;
     padding: 32px 0 24px;
   }
 }
@@ -891,11 +895,6 @@ body.portfolio-active::before {
     font-size: 14px;
     letter-spacing: 0.14em;
     gap: 8px;
-  }
-
-  .replay-btn {
-    font-size: 10.5px;
-    padding: 8px 10px;
   }
 
   .hero-title {
@@ -909,17 +908,16 @@ body.portfolio-active::before {
   }
 
   .footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
   }
 
   .footer-nav a,
-  .footer-link,
   .back-link {
     display: inline-flex;
     align-items: center;
-    min-height: 38px;
+    min-height: 36px;
   }
 }
 
@@ -1067,6 +1065,31 @@ body.portfolio-building [data-build].mc-built {
   100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
 }
 
+/* Red / Black / Green Capri glitch accents during multi-cursor build */
+.mc-glitch-band {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 3px;
+  pointer-events: none;
+  z-index: 44;
+  background: linear-gradient(90deg, #ff2a3c 0%, #070405 42%, #2bff88 76%, #ff2a3c 100%);
+  opacity: 0.65;
+}
+
+.mc-cursor.glitching {
+  filter: drop-shadow(-3px 0 0 #ff2a3c) drop-shadow(3px 0 0 #2bff88);
+}
+
+.mc-frame.glitching {
+  border-color: #2bff88 !important;
+  box-shadow: -2px 0 0 #ff2a3c, 2px 0 0 #2bff88, inset 0 0 18px rgba(7, 4, 5, 0.85);
+}
+
+html.portfolio-building [data-build].mc-wip {
+  text-shadow: -2px 0 rgba(255, 42, 60, 0.72), 2px 0 rgba(43, 255, 136, 0.68);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .build-stage {
     display: none;
@@ -1074,27 +1097,37 @@ body.portfolio-building [data-build].mc-built {
 }
 
 /* ============================================================
-   COOKIE NOTICE & PREFERENCES
+   COOKIE NOTICE (PC + MOBILE)
    ============================================================ */
 .cookie-banner {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 60;
+  z-index: 90;
   width: min(410px, calc(100vw - 32px));
   padding: 14px 16px;
-  background: rgba(10, 4, 5, 0.96);
-  border: 1px dashed var(--edge-bright);
+  background: rgba(12, 6, 8, 0.97);
+  border: 1px solid rgba(230, 0, 24, 0.55);
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.8),
+    0 20px 50px rgba(0, 0, 0, 0.82),
     0 0 24px rgba(230, 0, 24, 0.16);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  font-family: var(--mono);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transform: translateY(10px);
   transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+}
+
+@media (max-width: 560px) {
+  .cookie-banner {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+  }
 }
 
 .cookie-banner.active {

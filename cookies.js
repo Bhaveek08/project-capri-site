@@ -98,18 +98,11 @@
   }
 
   let bannerEl = null;
-  let statusBadgeEl = null;
 
   function hideBanner() {
     if (!bannerEl) return;
     bannerEl.classList.remove("active");
     bannerEl.setAttribute("aria-hidden", "true");
-  }
-
-  function updateStatusBadge() {
-    if (!statusBadgeEl) return;
-    const current = getConsent();
-    statusBadgeEl.textContent = current ? "STATUS: " + current.toUpperCase() : "STATUS: UNSET";
   }
 
   function ensureBanner() {
@@ -118,8 +111,8 @@
     const el = document.createElement("aside");
     el.id = "cookie-banner";
     el.className = "cookie-banner";
-    el.setAttribute("role", "region");
-    el.setAttribute("aria-label", "Cookie and storage preferences");
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Cookie and storage notice");
     el.setAttribute("aria-hidden", "true");
 
     const head = document.createElement("div");
@@ -127,18 +120,27 @@
 
     const title = document.createElement("span");
     title.className = "cookie-title";
-    title.textContent = "[ COOKIES & STORAGE ]";
+    title.textContent = "COOKIES & STORAGE";
 
-    statusBadgeEl = document.createElement("span");
-    statusBadgeEl.className = "cookie-status";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "cookie-close";
+    closeBtn.setAttribute("aria-label", "Close cookie notice");
+    closeBtn.textContent = "x";
+    closeBtn.addEventListener("click", () => {
+      if (!getConsent()) {
+        setConsent("essential");
+      }
+      hideBanner();
+    });
 
     head.appendChild(title);
-    head.appendChild(statusBadgeEl);
+    head.appendChild(closeBtn);
 
     const copy = document.createElement("p");
     copy.className = "cookie-copy";
     copy.textContent =
-      "This site uses strictly necessary cookies and browser storage to remember UI navigation state and your preferences. No ad trackers or third-party analytics are used.";
+      "This site uses essential first-party cookies and session storage for navigation state, login sessions, and preferences. No ad trackers are used.";
 
     const actions = document.createElement("div");
     actions.className = "cookie-actions";
@@ -146,42 +148,26 @@
     const acceptBtn = document.createElement("button");
     acceptBtn.type = "button";
     acceptBtn.className = "cookie-btn cookie-btn-primary";
-    acceptBtn.textContent = "[ accept ]";
+    acceptBtn.textContent = "Accept";
     acceptBtn.addEventListener("click", () => {
       setConsent("accepted");
-      updateStatusBadge();
       hideBanner();
     });
 
     const essentialBtn = document.createElement("button");
     essentialBtn.type = "button";
     essentialBtn.className = "cookie-btn";
-    essentialBtn.textContent = "[ essential only ]";
+    essentialBtn.textContent = "Essential only";
     essentialBtn.addEventListener("click", () => {
       setConsent("essential");
-      updateStatusBadge();
       hideBanner();
     });
 
     const policyLink = document.createElement("a");
     policyLink.className = "cookie-link";
     policyLink.href = "privacy#cookies";
-    policyLink.textContent = "[ privacy ]";
+    policyLink.textContent = "Privacy";
 
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "cookie-close";
-    closeBtn.setAttribute("aria-label", "Close cookie notice");
-    closeBtn.textContent = "[x]";
-    closeBtn.addEventListener("click", () => {
-      if (!getConsent()) {
-        setConsent("essential");
-      }
-      updateStatusBadge();
-      hideBanner();
-    });
-
-    head.appendChild(closeBtn);
     actions.appendChild(acceptBtn);
     actions.appendChild(essentialBtn);
     actions.appendChild(policyLink);
@@ -192,7 +178,6 @@
 
     document.body.appendChild(el);
     bannerEl = el;
-    updateStatusBadge();
     return el;
   }
 
@@ -206,28 +191,25 @@
       return;
     }
     const el = ensureBanner();
-    updateStatusBadge();
     el.classList.add("active");
     el.setAttribute("aria-hidden", "false");
   }
 
-  function isLegalPage() {
-    return /(?:\/privacy|\/terms)(?:\.html)?$/i.test(window.location.pathname);
-  }
-
   function init() {
-    if (isLegalPage()) {
-      markBuilt();
-      if (!getConsent()) {
-        showBanner(false);
-      }
+    if (getConsent()) return;
+
+    // On standalone pages (forums, profile, privacy, terms), show immediately
+    if (!document.getElementById("canvas-root")) {
+      showBanner(false);
+      return;
     }
 
-    const prefBtns = document.querySelectorAll("[data-cookie-prefs]");
-    for (let i = 0; i < prefBtns.length; i++) {
-      prefBtns[i].addEventListener("click", () => {
-        showBanner(true);
-      });
+    // On index.html, show as soon as portfolio is active and not mid-build
+    if (
+      document.documentElement.classList.contains("portfolio-active") &&
+      !document.documentElement.classList.contains("portfolio-building")
+    ) {
+      showBanner(false);
     }
   }
 

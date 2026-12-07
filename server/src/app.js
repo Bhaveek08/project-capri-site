@@ -16,7 +16,7 @@ const { generateTotpSecret, buildOtpAuthUri, verifyTotpCode } = require("./secur
 const {
   safeJsonParse,
   isValidUsername,
-  isValidEmail,
+  verifyRealEmail,
   isStrongPassword,
   cleanText,
   sanitizeSafeUrl,
@@ -25,7 +25,7 @@ const {
 const { validateAndCleanImage, saveUpload } = require("./security/uploads");
 const { getClientIp } = require("./security/ip");
 const { checkHttpSecurityGuards } = require("./security/guards");
-const { moderateContent } = require("./moderation/capriMod");
+const { moderateContent, checkTopicSection } = require("./moderation/capriMod");
 
 function parseCookies(header) {
   const out = Object.create(null);
@@ -225,11 +225,77 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
     if (method === "GET" && pathname.startsWith("/uploads/")) {
       const name = pathname.slice("/uploads/".length);
       if (!/^[a-f0-9-]+\.(?:png|jpg|webp|gif)$/.test(name) || !config.uploadDir) {
-        return sendJson(req, res, 404, { error: "Not found" });
+        // Static fallback when SERVE_STATIC=true (for single-node local run)
+      if (config.serveStatic && (method === "GET" || method === "HEAD") && !pathname.startsWith("/api/")) {
+        const siteRoot = path.resolve(__dirname, "../..");
+        let rel = pathname;
+        if (rel === "/") rel = "/index.html";
+        else if (rel === "/forums") rel = "/forums.html";
+        else if (rel === "/profile") rel = "/profile.html";
+        else if (rel === "/privacy") rel = "/privacy.html";
+        else if (rel === "/terms") rel = "/terms.html";
+        const filePath = path.join(siteRoot, rel);
+        const blocked =
+          rel.startsWith("/server") ||
+          rel.startsWith("/infra") ||
+          rel.startsWith("/.git") ||
+          rel.includes(".env");
+        if (!blocked && filePath.startsWith(siteRoot + path.sep) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory()) {
+          const ext = path.extname(filePath);
+          const mimeMap = {
+            ".html": "text/html; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".xml": "application/xml; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+          };
+          res.statusCode = 200;
+          res.setHeader("Content-Type", mimeMap[ext] || "application/octet-stream");
+          fs.createReadStream(filePath).pipe(res);
+          return;
+        }
+      }
+
+      return sendJson(req, res, 404, { error: "Not found" });
       }
       const target = path.resolve(config.uploadDir, name);
       if (!target.startsWith(path.resolve(config.uploadDir) + path.sep) || !fs.existsSync(target)) {
-        return sendJson(req, res, 404, { error: "Not found" });
+        // Static fallback when SERVE_STATIC=true (for single-node local run)
+      if (config.serveStatic && (method === "GET" || method === "HEAD") && !pathname.startsWith("/api/")) {
+        const siteRoot = path.resolve(__dirname, "../..");
+        let rel = pathname;
+        if (rel === "/") rel = "/index.html";
+        else if (rel === "/forums") rel = "/forums.html";
+        else if (rel === "/profile") rel = "/profile.html";
+        else if (rel === "/privacy") rel = "/privacy.html";
+        else if (rel === "/terms") rel = "/terms.html";
+        const filePath = path.join(siteRoot, rel);
+        const blocked =
+          rel.startsWith("/server") ||
+          rel.startsWith("/infra") ||
+          rel.startsWith("/.git") ||
+          rel.includes(".env");
+        if (!blocked && filePath.startsWith(siteRoot + path.sep) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory()) {
+          const ext = path.extname(filePath);
+          const mimeMap = {
+            ".html": "text/html; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".xml": "application/xml; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+          };
+          res.statusCode = 200;
+          res.setHeader("Content-Type", mimeMap[ext] || "application/octet-stream");
+          fs.createReadStream(filePath).pipe(res);
+          return;
+        }
+      }
+
+      return sendJson(req, res, 404, { error: "Not found" });
       }
       const ext = path.extname(name).slice(1);
       const mimeMap = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
@@ -260,14 +326,15 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
         const displayName = cleanText(body.displayName || username, 40) || username;
 
         if (!isValidUsername(username)) {
-          return sendJson(req, res, 400, { error: "Username must be 3-24 chars (letters, numbers, _ or -)." });
+          return sendJson(req, res, 400, { error: "Username must be 3-16 chars (letters, numbers, _ or -)." });
         }
-        if (!isValidEmail(email)) {
-          return sendJson(req, res, 400, { error: "Valid email address required." });
+        const emailCheck = await verifyRealEmail(email, config.skipEmailMxCheck);
+        if (!emailCheck.valid) {
+          return sendJson(req, res, 400, { error: emailCheck.reason });
         }
-        if (!isStrongPassword(password)) {
+        if (!isStrongPassword(password, username, email)) {
           return sendJson(req, res, 400, {
-            error: "Password must be 10-128 chars and include 3 of: lowercase, uppercase, number, symbol.",
+            error: "Password must be 12+ chars with uppercase, lowercase, number, and symbol (no common words or username/email).",
           });
         }
 
@@ -279,10 +346,22 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
           });
         }
 
+        // Grant admin role exclusively to configured admin username + email (never hardcoded password)
+        const isConfiguredAdmin =
+          Boolean(config.adminEmail && config.adminUsername) &&
+          email.toLowerCase() === config.adminEmail &&
+          username.toLowerCase() === config.adminUsername;
+
         const passwordHash = await hashPassword(password);
         let user;
         try {
-          user = await store.createUser({ username, email, passwordHash, displayName });
+          user = await store.createUser({
+            username,
+            email,
+            passwordHash,
+            displayName,
+            role: isConfiguredAdmin ? "admin" : "member",
+          });
         } catch (err) {
           if (err.message === "USERNAME_TAKEN" || err.message === "EMAIL_TAKEN") {
             return sendJson(req, res, 409, { error: "Username or email is already registered." });
@@ -526,7 +605,7 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
         if (body.username !== undefined) {
           const u = String(body.username).trim();
           if (!isValidUsername(u)) {
-            return sendJson(req, res, 400, { error: "Username must be 3-24 chars (letters, numbers, _ or -)." });
+            return sendJson(req, res, 400, { error: "Username must be 3-16 chars (letters, numbers, _ or -)." });
           }
           patch.username = u;
         }
@@ -607,12 +686,12 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
         return sendJson(req, res, 201, { url: savedUrl, mime: cleaned.mime, bytes: cleaned.buffer.length });
       }
 
-      // List Threads
+      // List Threads (CDN s-maxage=5 micro-cache, browser always fresh)
       if (method === "GET" && pathname === "/api/threads") {
         const category = reqUrl.searchParams.get("category") || "";
         const query = reqUrl.searchParams.get("q") || "";
         const threads = await store.listThreads({ category, query, limit: 50 });
-        return sendJson(req, res, 200, { threads }, "public, max-age=5");
+        return sendJson(req, res, 200, { threads }, "public, max-age=0, s-maxage=5, must-revalidate");
       }
 
       // Get Thread + Posts
@@ -654,6 +733,25 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
           return sendJson(req, res, 422, {
             error: "[CAPRI_MOD] Thread blocked: " + verdict.reasons.join("; "),
             categories: verdict.categories,
+          });
+        }
+
+        const sectionCheck = checkTopicSection(category, title, text);
+        if (!sectionCheck.ok) {
+          await store.addModerationEvent({
+            userId: auth.user.id,
+            username: auth.user.username,
+            targetType: "thread_section",
+            decision: "block",
+            severity: "low",
+            categories: ["wrong_section"],
+            reason: sectionCheck.reason,
+            strikeDelta: 0,
+          });
+          return sendJson(req, res, 422, {
+            error: "[CAPRI_MOD] " + sectionCheck.reason,
+            categories: ["wrong_section"],
+            suggestedCategory: sectionCheck.suggestedCategory,
           });
         }
 
@@ -738,6 +836,80 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
       if (method === "GET" && pathname === "/api/moderation/log") {
         const events = await store.listModerationEvents(30);
         return sendJson(req, res, 200, { events });
+      }
+
+      // Admin Moderation Endpoints (role === "admin" only)
+      if (pathname.startsWith("/api/admin/")) {
+        const auth = await authenticate(req);
+        if (!auth || auth.user.role !== "admin") {
+          return sendJson(req, res, 403, { error: "Admin permissions required." });
+        }
+        if (method === "POST" && pathname.startsWith("/api/admin/threads/") && pathname.endsWith("/pin")) {
+          const id = pathname.slice("/api/admin/threads/".length, -"/pin".length);
+          const body = await readJsonBody(req);
+          const updated = await store.setThreadFlag(id, "pinned", body.pinned !== false);
+          if (!updated) return sendJson(req, res, 404, { error: "Thread not found" });
+          return sendJson(req, res, 200, { thread: updated });
+        }
+        if (method === "POST" && pathname.startsWith("/api/admin/threads/") && pathname.endsWith("/lock")) {
+          const id = pathname.slice("/api/admin/threads/".length, -"/lock".length);
+          const body = await readJsonBody(req);
+          const updated = await store.setThreadFlag(id, "locked", body.locked !== false);
+          if (!updated) return sendJson(req, res, 404, { error: "Thread not found" });
+          return sendJson(req, res, 200, { thread: updated });
+        }
+        if (method === "DELETE" && pathname.startsWith("/api/admin/threads/")) {
+          const id = pathname.slice("/api/admin/threads/".length);
+          const updated = await store.setThreadFlag(id, "hidden", true);
+          if (!updated) return sendJson(req, res, 404, { error: "Thread not found" });
+          return sendJson(req, res, 200, { ok: true });
+        }
+        if (method === "DELETE" && pathname.startsWith("/api/admin/posts/")) {
+          const id = pathname.slice("/api/admin/posts/".length);
+          const ok = await store.hidePost(id);
+          if (!ok) return sendJson(req, res, 404, { error: "Post not found" });
+          return sendJson(req, res, 200, { ok: true });
+        }
+        if (method === "POST" && pathname.startsWith("/api/admin/users/") && pathname.endsWith("/unmute")) {
+          const uname = decodeURIComponent(pathname.slice("/api/admin/users/".length, -"/unmute".length));
+          const updated = await store.clearUserStrikes(uname);
+          if (!updated) return sendJson(req, res, 404, { error: "User not found" });
+          return sendJson(req, res, 200, { user: updated });
+        }
+        return sendJson(req, res, 404, { error: "Admin route not found" });
+      }
+
+      // Static fallback when SERVE_STATIC=true (for single-node local run)
+      if (config.serveStatic && (method === "GET" || method === "HEAD") && !pathname.startsWith("/api/")) {
+        const siteRoot = path.resolve(__dirname, "../..");
+        let rel = pathname;
+        if (rel === "/") rel = "/index.html";
+        else if (rel === "/forums") rel = "/forums.html";
+        else if (rel === "/profile") rel = "/profile.html";
+        else if (rel === "/privacy") rel = "/privacy.html";
+        else if (rel === "/terms") rel = "/terms.html";
+        const filePath = path.join(siteRoot, rel);
+        const blocked =
+          rel.startsWith("/server") ||
+          rel.startsWith("/infra") ||
+          rel.startsWith("/.git") ||
+          rel.includes(".env");
+        if (!blocked && filePath.startsWith(siteRoot + path.sep) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory()) {
+          const ext = path.extname(filePath);
+          const mimeMap = {
+            ".html": "text/html; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".xml": "application/xml; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+          };
+          res.statusCode = 200;
+          res.setHeader("Content-Type", mimeMap[ext] || "application/octet-stream");
+          fs.createReadStream(filePath).pipe(res);
+          return;
+        }
       }
 
       return sendJson(req, res, 404, { error: "Not found" });

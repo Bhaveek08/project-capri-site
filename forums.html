@@ -1,219 +1,228 @@
 <!DOCTYPE html>
-<html lang="en" class="portfolio-active">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070405" />
+  <meta name="theme-color" content="#0e1116" />
   <meta name="capri-api-base" content="" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: http://localhost:* http://127.0.0.1:*; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
-  <title>Capricorn - Forums</title>
-  <meta name="description" content="Project Capri community forums moderated by Capri Moderator Bot." />
+  <title>Arasaka - Forums</title>
+  <meta name="description" content="Arasaka Forums community discussions protected by Moderator Bot Capri." />
   <link rel="canonical" href="https://project-capri.tech/forums" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="forums.css" />
 </head>
-<body class="portfolio-active">
-  <div class="portfolio">
-    <header class="topbar">
-      <a href="./#home" class="brand" aria-label="Arasaka">
-        <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
-          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
-          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
-          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
-          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
-          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
-          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
-        </svg>
-        <span class="brand-text">Arasaka</span>
-      </a>
-      <nav class="topnav" aria-label="Primary">
-        <a href="./#home">[01 overview]</a>
-        <a href="forums" aria-current="page">[02 forums]</a>
-        <a href="profile">[03 profile]</a>
-        <a href="privacy">[04 privacy]</a>
-        <a href="terms">[05 terms]</a>
-      </nav>
+<body>
+  <div class="f-page">
+    <header class="f-header">
+      <div class="f-header-inner">
+        <a href="forums" class="f-brand">
+          <svg class="f-brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
+            <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+            <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+            <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+            <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+          </svg>
+          <span>Arasaka Forums</span>
+        </a>
+        <a href="./#home" class="f-nav-link">Overview</a>
+      </div>
     </header>
 
-    <main class="shell forum-shell">
-      <section class="forum-header-bar">
+    <main class="f-main">
+      <section class="f-hero-bar">
         <div>
-          <h1 class="page-title">Capri Forums</h1>
-          <p class="page-sub">// PROTECTED BY MODERATOR BOT CAPRI</p>
+          <h1 class="f-title">Arasaka Forums</h1>
+          <p class="f-subtitle">Community discussions moderated automatically by Capri.</p>
         </div>
-        <div class="forum-user-bar">
-          <span id="node-status" class="status-pill">[ NODE: CHECKING ]</span>
-          <button id="btn-toggle-node" class="term-btn" type="button">[ api node ]</button>
-          <span id="auth-user-pill" class="status-pill hidden"></span>
-          <a id="link-my-profile" class="term-btn hidden" href="profile">[ my profile ]</a>
-          <button id="btn-open-auth" class="term-btn term-btn-primary" type="button">[ login / register ]</button>
-          <button id="btn-logout" class="term-btn hidden" type="button">[ logout ]</button>
+        <div class="f-hero-actions">
+          <span id="auth-user-pill" class="f-badge hidden"></span>
+          <a id="btn-page-profile" class="f-btn" href="profile">Profile</a>
+          <button id="btn-open-auth" class="f-btn f-btn-primary" type="button">Sign In / Register</button>
+          <button id="btn-logout" class="f-btn hidden" type="button">Log Out</button>
         </div>
       </section>
 
-      <section id="node-config-panel" class="term-panel hidden" aria-label="Backend Node Configuration">
-        <div class="term-panel-head">
-          <span>[ BACKEND NODE ENDPOINT ]</span>
-          <span class="term-hint">No hardcoded API URLs. Set your deployed Nginx/Docker API base (e.g. https://api.project-capri.tech or http://localhost:8080).</span>
-        </div>
-        <div class="term-inline-row">
-          <input id="input-api-base" class="term-input" type="url" placeholder="https://api.project-capri.tech" autocomplete="off" />
-          <button id="btn-save-api" class="term-btn term-btn-primary" type="button">[ connect ]</button>
-          <button id="btn-clear-api" class="term-btn" type="button">[ reset ]</button>
-        </div>
-      </section>
-
-      <section class="capri-mod-banner" aria-label="Capri Moderator Status">
-        <div class="mod-banner-left">
-          <span class="mod-badge">[ CAPRI_MOD // ACTIVE ]</span>
-          <span class="mod-copy">Automated screening for public shaming, doxxing, bad speech, hate crimes, and cyberbullying.</span>
-        </div>
-        <button id="btn-toggle-modlog" class="term-btn" type="button">[ moderation log ]</button>
-      </section>
-
-      <section id="modlog-panel" class="term-panel hidden" aria-label="Capri Moderation Log">
-        <div class="term-panel-head">
-          <span>[ CAPRI MODERATOR AUDIT FEED ]</span>
-          <button id="btn-refresh-modlog" class="term-btn" type="button">[ refresh ]</button>
-        </div>
-        <div id="modlog-list" class="modlog-list"></div>
-      </section>
-
-      <section id="auth-modal" class="term-panel hidden" aria-label="Account Authentication">
-        <div class="term-panel-head">
-          <div class="tab-group">
-            <button id="tab-login" class="term-btn term-btn-primary" type="button">[ login ]</button>
-            <button id="tab-register" class="term-btn" type="button">[ register ]</button>
+      <div class="f-grid">
+        <section>
+          <div class="f-toolbar">
+            <div class="f-cats" role="tablist" aria-label="Forum Sections">
+              <button class="f-cat-pill active" type="button" data-cat="ALL">All</button>
+              <button class="f-cat-pill" type="button" data-cat="GENERAL">General</button>
+              <button class="f-cat-pill" type="button" data-cat="TECH">Tech &amp; Security</button>
+              <button class="f-cat-pill" type="button" data-cat="SHOWCASE">Showcase</button>
+              <button class="f-cat-pill" type="button" data-cat="SUPPORT">Support</button>
+            </div>
+            <div class="f-search-row">
+              <input id="input-search" class="f-input" type="search" maxlength="80" placeholder="Search threads..." />
+              <button id="btn-new-thread" class="f-btn f-btn-primary" type="button">+ New Thread</button>
+            </div>
           </div>
-          <button id="btn-close-auth" class="term-btn" type="button">[x]</button>
-        </div>
 
-        <div id="auth-error" class="form-msg error hidden" role="alert"></div>
+          <section id="new-thread-panel" class="f-card f-mb-16 hidden" aria-label="New Thread">
+            <div class="f-card-head">
+              <span>Create Discussion Thread</span>
+              <button id="btn-cancel-thread" class="f-btn f-btn-sm" type="button">Cancel</button>
+            </div>
+            <div id="thread-form-msg" class="f-alert error hidden" role="alert"></div>
+            <form id="form-new-thread" class="f-form">
+              <div class="f-row">
+                <select id="thread-cat" class="f-select f-select-cat">
+                  <option value="GENERAL">General</option>
+                  <option value="TECH">Tech &amp; Security</option>
+                  <option value="SHOWCASE">Showcase</option>
+                  <option value="SUPPORT">Support</option>
+                </select>
+                <input id="thread-title" class="f-input" type="text" minlength="3" maxlength="120" placeholder="Thread title (must match selected section)" required />
+              </div>
+              <textarea id="thread-body" class="f-textarea" rows="5" minlength="2" maxlength="4000" placeholder="Write your message. Do not share personal info (emails, phones, addresses)." required></textarea>
+              <div class="f-row">
+                <button class="f-btn f-btn-primary" type="submit">Publish Thread</button>
+              </div>
+            </form>
+          </section>
 
-        <form id="form-login" class="term-form">
-          <label class="term-label">
-            <span>USERNAME OR EMAIL</span>
-            <input id="login-id" class="term-input" type="text" maxlength="160" required autocomplete="username" />
-          </label>
-          <label class="term-label">
-            <span>PASSWORD</span>
-            <input id="login-pw" class="term-input" type="password" maxlength="128" required autocomplete="current-password" />
-          </label>
-          <label class="term-label">
-            <span>2FA CODE (IF ENABLED)</span>
-            <input id="login-2fa" class="term-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit authenticator code" autocomplete="one-time-code" />
-          </label>
-          <button class="term-btn term-btn-primary" type="submit">[ authenticate ]</button>
-        </form>
+          <section id="thread-list-view" class="f-threads" aria-label="Threads">
+            <div id="threads-container"></div>
+          </section>
 
-        <form id="form-register" class="term-form hidden">
-          <label class="term-label">
-            <span>USERNAME (3-24 CHARS: A-Z, 0-9, _, -)</span>
-            <input id="reg-username" class="term-input" type="text" minlength="3" maxlength="24" required autocomplete="username" />
-          </label>
-          <label class="term-label">
-            <span>EMAIL</span>
-            <input id="reg-email" class="term-input" type="email" maxlength="160" required autocomplete="email" />
-          </label>
-          <label class="term-label">
-            <span>PASSWORD (MIN 10 CHARS, 3 OF: UPPER/LOWER/NUM/SYMBOL)</span>
-            <input id="reg-pw" class="term-input" type="password" minlength="10" maxlength="128" required autocomplete="new-password" />
-          </label>
-          <button class="term-btn term-btn-primary" type="submit">[ create account ]</button>
-        </form>
-      </section>
+          <section id="thread-detail-view" class="f-card hidden" aria-label="Thread Detail">
+            <div class="f-card-head">
+              <button id="btn-back-threads" class="f-btn f-btn-sm" type="button">All Threads</button>
+              <span id="detail-cat" class="f-badge"></span>
+            </div>
+            <h2 id="detail-title" class="f-detail-title"></h2>
+            <div id="detail-meta" class="f-thread-meta"></div>
+            <pre id="detail-body" class="f-detail-body"></pre>
+            <div class="f-detail-actions">
+              <button id="btn-report-thread" class="f-btn f-btn-sm" type="button">Report to Capri</button>
+              <button id="btn-admin-pin" class="f-btn f-btn-sm hidden" type="button">Pin / Unpin</button>
+              <button id="btn-admin-lock" class="f-btn f-btn-sm hidden" type="button">Lock / Unlock</button>
+              <button id="btn-admin-delete" class="f-btn f-btn-sm hidden" type="button">Remove Thread</button>
+            </div>
 
-      <section class="forum-controls">
-        <div class="cat-tabs" role="tablist" aria-label="Categories">
-          <button class="term-btn term-btn-primary" type="button" data-cat="ALL">[ all ]</button>
-          <button class="term-btn" type="button" data-cat="GENERAL">[ general ]</button>
-          <button class="term-btn" type="button" data-cat="TECH">[ tech // sec ]</button>
-          <button class="term-btn" type="button" data-cat="SHOWCASE">[ showcase ]</button>
-          <button class="term-btn" type="button" data-cat="SUPPORT">[ support ]</button>
-        </div>
-        <div class="forum-search-wrap">
-          <input id="input-search" class="term-input" type="search" maxlength="80" placeholder="filter threads..." />
-          <button id="btn-new-thread" class="term-btn term-btn-primary" type="button">[ + new thread ]</button>
-        </div>
-      </section>
+            <div class="f-replies-wrap">
+              <strong class="f-replies-heading">Replies</strong>
+              <div id="replies-container" class="f-replies"></div>
+            </div>
 
-      <section id="new-thread-panel" class="term-panel hidden" aria-label="Create New Thread">
-        <div class="term-panel-head">
-          <span>[ NEW DISCUSSION THREAD ]</span>
-          <button id="btn-cancel-thread" class="term-btn" type="button">[ cancel ]</button>
-        </div>
-        <div id="thread-form-msg" class="form-msg error hidden" role="alert"></div>
-        <form id="form-new-thread" class="term-form">
-          <div class="term-inline-row">
-            <select id="thread-cat" class="term-input term-select">
-              <option value="GENERAL">GENERAL</option>
-              <option value="TECH">TECH</option>
-              <option value="SHOWCASE">SHOWCASE</option>
-              <option value="SUPPORT">SUPPORT</option>
-            </select>
-            <input id="thread-title" class="term-input" type="text" minlength="3" maxlength="120" placeholder="Thread title..." required />
+            <div id="reply-msg" class="f-alert error f-mt-12 hidden" role="alert"></div>
+            <form id="form-reply" class="f-form f-mt-14">
+              <textarea id="reply-body" class="f-textarea" rows="3" maxlength="3000" placeholder="Write a respectful reply (no personal info)..." required></textarea>
+              <div>
+                <button class="f-btn f-btn-primary" type="submit">Post Reply</button>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <aside class="f-sidebar">
+          <div class="f-card">
+            <div class="f-card-head">
+              <span>Forum Rules</span>
+            </div>
+            <ul class="f-rules-list">
+              <li><b>1. Zero Personal Info:</b> Never share real names, emails, phone numbers, home addresses, SSNs, or IPs.</li>
+              <li><b>2. No Hate Crimes / Speech:</b> Zero tolerance for slurs, dehumanization, or violent threats.</li>
+              <li><b>3. No Cyberbullying:</b> Targeted harassment, insults, or self-harm encouragement are blocked.</li>
+              <li><b>4. No Public Shaming:</b> Do not dox, brigade, or call out individuals.</li>
+              <li><b>5. Right Section Only:</b> Post in the matching section (General, Tech, Showcase, or Support).</li>
+            </ul>
           </div>
-          <textarea id="thread-body" class="term-textarea" rows="5" minlength="2" maxlength="4000" placeholder="Write your message (screened by Capri Moderator)..." required></textarea>
-          <button class="term-btn term-btn-primary" type="submit">[ publish thread ]</button>
-        </form>
-      </section>
 
-      <section id="thread-list-view" class="forum-table" aria-label="Forum Threads">
-        <div class="forum-row forum-header-row">
-          <div>Topic / Author</div>
-          <div>Category</div>
-          <div>Replies</div>
-        </div>
-        <div id="threads-container"></div>
-      </section>
-
-      <section id="thread-detail-view" class="term-panel hidden" aria-label="Thread Discussion">
-        <div class="term-panel-head">
-          <button id="btn-back-threads" class="term-btn" type="button">[ &lt;- all threads ]</button>
-          <span id="detail-cat" class="pill pink"></span>
-        </div>
-        <h2 id="detail-title" class="detail-title"></h2>
-        <div id="detail-meta" class="detail-meta"></div>
-        <pre id="detail-body" class="detail-body"></pre>
-        <div class="detail-actions">
-          <button id="btn-report-thread" class="term-btn" type="button">[ report to capri ]</button>
-        </div>
-
-        <div class="replies-divider">[ REPLIES ]</div>
-        <div id="replies-container" class="replies-list"></div>
-
-        <div id="reply-msg" class="form-msg error hidden" role="alert"></div>
-        <form id="form-reply" class="term-form">
-          <textarea id="reply-body" class="term-textarea" rows="3" maxlength="3000" placeholder="Write a reply (screened by Capri Moderator)..." required></textarea>
-          <button class="term-btn term-btn-primary" type="submit">[ post reply ]</button>
-        </form>
-      </section>
-
-      <footer class="footer">
-        <span>CAPRI // CHAOS IN CODE</span>
-        <nav class="footer-nav" aria-label="Legal">
-          <a href="./#home">[ home ]</a>
-          <a href="profile">[ profile ]</a>
-          <a href="privacy">[ privacy ]</a>
-          <a href="terms">[ terms ]</a>
-        </nav>
-        <div class="footer-actions">
-          <button class="footer-link" type="button" data-cookie-prefs>[ cookies ]</button>
-        </div>
-      </footer>
+          <div class="f-card">
+            <div class="f-card-head">
+              <span>Moderator Bot Capri</span>
+              <button id="btn-toggle-modlog" class="f-btn f-btn-sm" type="button">Audit Log</button>
+            </div>
+            <div class="f-mod-status">
+              <span class="f-mod-dot" aria-hidden="true"></span>
+              <span>Active Protection</span>
+            </div>
+            <p class="f-mod-desc">
+              Capri automatically blocks personal information leaks, hate speech, cyberbullying, public shaming, and off-section threads.
+            </p>
+            <div id="modlog-panel" class="hidden">
+              <div id="modlog-list" class="f-modlog-list"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
+
+    <footer class="f-footer">
+      <div class="f-footer-inner">
+        <span>ARASAKA FORUMS // CAPRI</span>
+        <nav class="f-footer-links" aria-label="Legal">
+          <a href="privacy">Privacy</a>
+          <a href="terms">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Centered Login / Register Popup Modal -->
+  <div id="auth-backdrop" class="f-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sign in or Register">
+    <div class="f-modal">
+      <div class="f-modal-head">
+        <div class="f-tabs">
+          <button id="tab-login" class="f-btn f-btn-sm f-btn-primary" type="button">Sign In</button>
+          <button id="tab-register" class="f-btn f-btn-sm" type="button">Register</button>
+        </div>
+        <button id="btn-close-auth" class="f-btn f-btn-sm" type="button" aria-label="Close popup">Close</button>
+      </div>
+
+      <div id="auth-error" class="f-alert error hidden" role="alert"></div>
+
+      <form id="form-login" class="f-form">
+        <label class="f-label">
+          <span>Username or Email</span>
+          <input id="login-id" class="f-input" type="text" maxlength="160" required autocomplete="username" />
+        </label>
+        <label class="f-label">
+          <span>Password</span>
+          <input id="login-pw" class="f-input" type="password" maxlength="128" required autocomplete="current-password" />
+        </label>
+        <label class="f-label">
+          <span>2FA Code (if enabled)</span>
+          <input id="login-2fa" class="f-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit authenticator code" autocomplete="one-time-code" />
+        </label>
+        <button class="f-btn f-btn-primary" type="submit">Sign In</button>
+      </form>
+
+      <form id="form-register" class="f-form hidden">
+        <label class="f-label">
+          <span>Username (3-16 chars: letters, numbers, _, -)</span>
+          <input id="reg-username" class="f-input" type="text" minlength="3" maxlength="16" required autocomplete="username" />
+        </label>
+        <label class="f-label">
+          <span>Real Email Address</span>
+          <input id="reg-email" class="f-input" type="email" maxlength="160" required autocomplete="email" />
+        </label>
+        <label class="f-label">
+          <span>Strong Password</span>
+          <input id="reg-pw" class="f-input" type="password" minlength="12" maxlength="128" required autocomplete="new-password" />
+        </label>
+        <p id="pw-strength-hint" class="f-pw-hint">
+          Minimum 12 characters including uppercase, lowercase, number, and symbol. Cannot contain your username or email.
+        </p>
+        <button class="f-btn f-btn-primary" type="submit">Create Account</button>
+      </form>
+    </div>
   </div>
 
   <script src="cookies.js"></script>

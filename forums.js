@@ -1,4 +1,4 @@
-// Capri Forums Frontend (DOM APIs only)
+// Arasaka Forums Frontend (DOM APIs only)
 
 (function () {
   "use strict";
@@ -6,7 +6,9 @@
   let currentUser = null;
   let activeCategory = "ALL";
   let activeThreadId = null;
+  let currentThreadObj = null;
   let wsConn = null;
+  let backendOnline = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -40,14 +42,37 @@
     }
   }
 
+  function openAuthModal(tab) {
+    show($("auth-backdrop"));
+    setMsg($("auth-error"), "");
+    if (tab === "register") {
+      hide($("form-login"));
+      show($("form-register"));
+      $("tab-register").classList.add("f-btn-primary");
+      $("tab-login").classList.remove("f-btn-primary");
+    } else {
+      show($("form-login"));
+      hide($("form-register"));
+      $("tab-login").classList.add("f-btn-primary");
+      $("tab-register").classList.remove("f-btn-primary");
+    }
+  }
+
+  function closeAuthModal() {
+    hide($("auth-backdrop"));
+    setMsg($("auth-error"), "");
+  }
+
   function renderAuthorInline(author) {
     const wrap = document.createElement("span");
-    wrap.className = "author-inline";
+    wrap.style.display = "inline-flex";
+    wrap.style.alignItems = "center";
+    wrap.style.gap = "6px";
 
     const avSrc = window.CapriApi.safeImageSrc(author && author.avatarUrl);
     if (avSrc) {
       const img = document.createElement("img");
-      img.className = "mini-avatar";
+      img.className = "f-mini-avatar";
       img.src = avSrc;
       img.alt = "";
       wrap.appendChild(img);
@@ -55,47 +80,56 @@
 
     const link = document.createElement("a");
     link.href = "profile?u=" + encodeURIComponent(author ? author.username : "unknown");
-    link.className = "author-link";
+    link.className = "f-author-link";
     link.textContent =
       (author && author.displayName ? author.displayName : "unknown") +
       " (@" +
       (author ? author.username : "unknown") +
       ")";
     wrap.appendChild(link);
+
+    if (author && author.role === "admin") {
+      const adm = document.createElement("span");
+      adm.className = "f-badge f-badge-admin";
+      adm.textContent = "ADMIN";
+      wrap.appendChild(adm);
+    }
     return wrap;
   }
 
   function updateAuthUi() {
     const userPill = $("auth-user-pill");
-    const myProf = $("link-my-profile");
     const openAuth = $("btn-open-auth");
     const logoutBtn = $("btn-logout");
 
     if (currentUser) {
-      userPill.textContent = "@" + currentUser.username + " // " + currentUser.strikes + " strikes";
+      const roleTag = currentUser.role === "admin" ? "ADMIN · " : "";
+      userPill.textContent = roleTag + "@" + currentUser.username;
+      if (currentUser.role === "admin") userPill.classList.add("f-badge-admin");
+      else userPill.classList.remove("f-badge-admin");
       show(userPill);
-      show(myProf);
       hide(openAuth);
       show(logoutBtn);
-      hide($("auth-modal"));
+      closeAuthModal();
     } else {
       hide(userPill);
-      hide(myProf);
       show(openAuth);
       hide(logoutBtn);
     }
   }
 
-  async function checkNodeAndSession() {
-    const statusEl = $("node-status");
+  async function initForumSession() {
+    if (window.CapriApi.hasConfiguredBackend && !window.CapriApi.hasConfiguredBackend()) {
+      backendOnline = false;
+      renderPinnedStaticPreview();
+      return;
+    }
     try {
       await window.CapriApi.request("/api/health");
-      statusEl.textContent = "[ NODE: CONNECTED ]";
-      statusEl.classList.add("online");
+      backendOnline = true;
     } catch {
-      statusEl.textContent = "[ NODE: OFFLINE ]";
-      statusEl.classList.remove("online");
-      renderOfflineHint();
+      backendOnline = false;
+      renderPinnedStaticPreview();
       return;
     }
 
@@ -125,18 +159,18 @@
         }
       });
     } catch {
-      // WebSocket optional when polling/REST works
+      // Optional realtime upgrade
     }
   }
 
-  function renderOfflineHint() {
+  function renderPinnedStaticPreview() {
     const container = $("threads-container");
     container.replaceChildren();
-    const row = document.createElement("div");
-    row.className = "forum-empty";
-    row.textContent =
-      "Forum backend node is offline or not configured. Click [ api node ] above to connect to your deployed Docker/Nginx backend, or run `docker compose up` locally.";
-    container.appendChild(row);
+    const empty = document.createElement("div");
+    empty.className = "f-empty";
+    empty.textContent =
+      "Arasaka Forums API is starting or not yet deployed. Review the Forum Rules on the right, or deploy the backend service to start discussions.";
+    container.appendChild(empty);
   }
 
   async function loadThreads() {
@@ -153,8 +187,8 @@
 
       if (threads.length === 0) {
         const empty = document.createElement("div");
-        empty.className = "forum-empty";
-        empty.textContent = "No threads in this channel yet. Start the first discussion.";
+        empty.className = "f-empty";
+        empty.textContent = "No threads in this section yet. Start the first discussion.";
         container.appendChild(empty);
         return;
       }
@@ -162,46 +196,47 @@
       for (let i = 0; i < threads.length; i++) {
         const t = threads[i];
         const row = document.createElement("div");
-        row.className = "forum-row";
+        row.className = "f-thread-item";
 
-        const topicCol = document.createElement("div");
-        topicCol.className = "topic-col";
-
+        const left = document.createElement("div");
         const titleBtn = document.createElement("button");
         titleBtn.type = "button";
-        titleBtn.className = "topic-link";
-        titleBtn.textContent = t.title;
+        titleBtn.className = "f-thread-title";
+        titleBtn.textContent = (t.pinned ? "[PINNED] " : "") + (t.locked ? "[LOCKED] " : "") + t.title;
         titleBtn.addEventListener("click", () => openThread(t.id));
 
         const meta = document.createElement("div");
-        meta.className = "topic-meta";
+        meta.className = "f-thread-meta";
         meta.appendChild(renderAuthorInline(t.author));
+
         const ts = document.createElement("span");
-        ts.textContent = " · " + formatTime(t.createdAt);
+        ts.textContent = formatTime(t.createdAt);
         meta.appendChild(ts);
 
-        topicCol.appendChild(titleBtn);
-        topicCol.appendChild(meta);
+        left.appendChild(titleBtn);
+        left.appendChild(meta);
 
-        const catCol = document.createElement("div");
-        const tag = document.createElement("span");
-        tag.className = "forum-tag";
-        tag.textContent = t.category;
-        catCol.appendChild(tag);
+        const right = document.createElement("div");
+        right.className = "f-thread-right";
 
-        const statsCol = document.createElement("div");
-        statsCol.className = "forum-stats";
-        statsCol.textContent = t.replyCount + (t.replyCount === 1 ? " reply" : " replies");
+        const badge = document.createElement("span");
+        badge.className = "f-badge";
+        badge.textContent = t.category;
 
-        row.appendChild(topicCol);
-        row.appendChild(catCol);
-        row.appendChild(statsCol);
+        const stats = document.createElement("span");
+        stats.textContent = t.replyCount + (t.replyCount === 1 ? " reply" : " replies");
+
+        right.appendChild(badge);
+        right.appendChild(stats);
+
+        row.appendChild(left);
+        row.appendChild(right);
         container.appendChild(row);
       }
     } catch (err) {
       container.replaceChildren();
       const empty = document.createElement("div");
-      empty.className = "forum-empty";
+      empty.className = "f-empty";
       empty.textContent = err.message;
       container.appendChild(empty);
     }
@@ -212,45 +247,70 @@
     try {
       const data = await window.CapriApi.request("/api/threads/" + encodeURIComponent(threadId));
       const t = data.thread;
+      currentThreadObj = t;
       const posts = data.posts || [];
 
       hide($("thread-list-view"));
       show($("thread-detail-view"));
-      $("detail-cat").textContent = "[ " + t.category + " ]";
-      $("detail-title").textContent = t.title;
+      $("detail-cat").textContent = t.category;
+      $("detail-title").textContent = (t.pinned ? "[PINNED] " : "") + t.title;
 
       const meta = $("detail-meta");
       meta.replaceChildren();
       meta.appendChild(renderAuthorInline(t.author));
       const ts = document.createElement("span");
-      ts.textContent = " · " + formatTime(t.createdAt);
+      ts.textContent = formatTime(t.createdAt);
       meta.appendChild(ts);
 
       $("detail-body").textContent = t.body;
+
+      const isAdmin = currentUser && currentUser.role === "admin";
+      $("btn-admin-pin").classList.toggle("hidden", !isAdmin);
+      $("btn-admin-lock").classList.toggle("hidden", !isAdmin);
+      $("btn-admin-delete").classList.toggle("hidden", !isAdmin);
 
       const repliesEl = $("replies-container");
       repliesEl.replaceChildren();
       if (posts.length === 0) {
         const empty = document.createElement("div");
-        empty.className = "forum-empty";
+        empty.className = "f-empty";
         empty.textContent = "No replies yet.";
         repliesEl.appendChild(empty);
       } else {
         for (let i = 0; i < posts.length; i++) {
           const p = posts[i];
           const card = document.createElement("article");
-          card.className = "reply-card";
+          card.className = "f-reply";
 
           const rHead = document.createElement("div");
-          rHead.className = "reply-head";
+          rHead.className = "f-reply-head";
           rHead.appendChild(renderAuthorInline(p.author));
-          const rTime = document.createElement("span");
-          rTime.className = "reply-time";
-          rTime.textContent = formatTime(p.createdAt);
-          rHead.appendChild(rTime);
 
-          const rBody = document.createElement("pre");
-          rBody.className = "reply-body";
+          const rightWrap = document.createElement("span");
+          rightWrap.style.display = "inline-flex";
+          rightWrap.style.alignItems = "center";
+          rightWrap.style.gap = "8px";
+
+          const rTime = document.createElement("span");
+          rTime.textContent = formatTime(p.createdAt);
+          rightWrap.appendChild(rTime);
+
+          if (isAdmin) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "f-btn f-btn-sm";
+            delBtn.textContent = "Remove";
+            delBtn.addEventListener("click", async () => {
+              await window.CapriApi.request("/api/admin/posts/" + encodeURIComponent(p.id), { method: "DELETE" });
+              openThread(activeThreadId);
+            });
+            rightWrap.appendChild(delBtn);
+          }
+
+          rHead.appendChild(rightWrap);
+
+          const rBody = document.createElement("div");
+          rBody.className = "f-reply-body";
           rBody.textContent = p.body;
 
           card.appendChild(rHead);
@@ -271,27 +331,23 @@
       list.replaceChildren();
       if (events.length === 0) {
         const empty = document.createElement("div");
-        empty.className = "forum-empty";
-        empty.textContent = "No moderation incidents recorded.";
+        empty.className = "f-modlog-item";
+        empty.textContent = "No moderation events logged.";
         list.appendChild(empty);
         return;
       }
       for (let i = 0; i < events.length; i++) {
         const e = events[i];
         const row = document.createElement("div");
-        row.className = "modlog-row";
+        row.className = "f-modlog-item";
         row.textContent =
           "[" +
           e.decision.toUpperCase() +
-          " // " +
-          e.severity.toUpperCase() +
           "] @" +
           e.username +
           " (" +
           e.targetType +
-          ") :: " +
-          (e.categories || []).join(", ") +
-          " — " +
+          ") — " +
           e.reason;
         list.appendChild(row);
       }
@@ -300,59 +356,38 @@
     }
   }
 
+  function updatePasswordStrengthHint(pw) {
+    const hint = $("pw-strength-hint");
+    if (!hint) return;
+    const checks = [
+      pw.length >= 12 ? "12+ chars [OK]" : "12+ chars",
+      /[A-Z]/.test(pw) ? "upper [OK]" : "upper",
+      /[a-z]/.test(pw) ? "lower [OK]" : "lower",
+      /[0-9]/.test(pw) ? "number [OK]" : "number",
+      /[^a-zA-Z0-9]/.test(pw) ? "symbol [OK]" : "symbol",
+    ];
+    hint.textContent = "Requirements: " + checks.join(" · ");
+  }
+
   function initEvents() {
-    $("input-api-base").value = window.CapriApi.getApiBase();
-
-    $("btn-toggle-node").addEventListener("click", () => {
-      $("node-config-panel").classList.toggle("hidden");
-    });
-
-    $("btn-save-api").addEventListener("click", () => {
-      try {
-        window.CapriApi.setApiBase($("input-api-base").value);
-        hide($("node-config-panel"));
-        checkNodeAndSession();
-      } catch (err) {
-        $("node-status").textContent = err.message;
-      }
-    });
-
-    $("btn-clear-api").addEventListener("click", () => {
-      window.CapriApi.setApiBase("");
-      $("input-api-base").value = "";
-      checkNodeAndSession();
-    });
-
     $("btn-toggle-modlog").addEventListener("click", () => {
       const panel = $("modlog-panel");
       panel.classList.toggle("hidden");
       if (!panel.classList.contains("hidden")) loadModLog();
     });
 
-    $("btn-refresh-modlog").addEventListener("click", loadModLog);
-
-    $("btn-open-auth").addEventListener("click", () => {
-      show($("auth-modal"));
-      setMsg($("auth-error"), "");
+    $("btn-open-auth").addEventListener("click", () => openAuthModal("login"));
+    $("btn-close-auth").addEventListener("click", closeAuthModal);
+    $("auth-backdrop").addEventListener("click", (e) => {
+      if (e.target === $("auth-backdrop")) closeAuthModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAuthModal();
     });
 
-    $("btn-close-auth").addEventListener("click", () => hide($("auth-modal")));
-
-    $("tab-login").addEventListener("click", () => {
-      show($("form-login"));
-      hide($("form-register"));
-      $("tab-login").classList.add("term-btn-primary");
-      $("tab-register").classList.remove("term-btn-primary");
-      setMsg($("auth-error"), "");
-    });
-
-    $("tab-register").addEventListener("click", () => {
-      hide($("form-login"));
-      show($("form-register"));
-      $("tab-register").classList.add("term-btn-primary");
-      $("tab-login").classList.remove("term-btn-primary");
-      setMsg($("auth-error"), "");
-    });
+    $("tab-login").addEventListener("click", () => openAuthModal("login"));
+    $("tab-register").addEventListener("click", () => openAuthModal("register"));
+    $("reg-pw").addEventListener("input", (e) => updatePasswordStrengthHint(e.target.value));
 
     $("form-login").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -416,20 +451,20 @@
       catBtns[i].addEventListener("click", () => {
         activeCategory = catBtns[i].getAttribute("data-cat");
         for (let k = 0; k < catBtns.length; k++) {
-          catBtns[k].classList.toggle("term-btn-primary", catBtns[k] === catBtns[i]);
+          catBtns[k].classList.toggle("active", catBtns[k] === catBtns[i]);
         }
-        loadThreads();
+        if (backendOnline) loadThreads();
       });
     }
 
     $("input-search").addEventListener("input", () => {
-      loadThreads();
+      if (backendOnline) loadThreads();
     });
 
     $("btn-new-thread").addEventListener("click", () => {
       if (!currentUser) {
-        show($("auth-modal"));
-        setMsg($("auth-error"), "Please login or register to start a thread.");
+        openAuthModal("login");
+        setMsg($("auth-error"), "Please sign in or register to start a thread.");
         return;
       }
       $("new-thread-panel").classList.toggle("hidden");
@@ -462,16 +497,17 @@
 
     $("btn-back-threads").addEventListener("click", () => {
       activeThreadId = null;
+      currentThreadObj = null;
       hide($("thread-detail-view"));
       show($("thread-list-view"));
-      loadThreads();
+      if (backendOnline) loadThreads();
     });
 
     $("form-reply").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) {
-        show($("auth-modal"));
-        setMsg($("auth-error"), "Please login to post a reply.");
+        openAuthModal("login");
+        setMsg($("auth-error"), "Please sign in to post a reply.");
         return;
       }
       setMsg($("reply-msg"), "");
@@ -492,22 +528,50 @@
 
     $("btn-report-thread").addEventListener("click", async () => {
       if (!currentUser) {
-        show($("auth-modal"));
-        setMsg($("auth-error"), "Please login to submit a report to Capri.");
+        openAuthModal("login");
+        setMsg($("auth-error"), "Please sign in to report a post.");
         return;
       }
       try {
         await window.CapriApi.request("/api/reports", {
           method: "POST",
-          body: { targetId: activeThreadId, reason: "Flagged from forums UI for Capri Moderator review" },
+          body: { targetId: activeThreadId, reason: "Flagged by member for Capri Moderator review" },
         });
-        setMsg($("reply-msg"), "Reported to Capri Moderator queue.", true);
+        setMsg($("reply-msg"), "Report submitted to Capri Moderator.", true);
       } catch (err) {
         setMsg($("reply-msg"), err.message);
       }
     });
+
+    $("btn-admin-pin").addEventListener("click", async () => {
+      if (!activeThreadId || !currentThreadObj) return;
+      await window.CapriApi.request("/api/admin/threads/" + encodeURIComponent(activeThreadId) + "/pin", {
+        method: "POST",
+        body: { pinned: !currentThreadObj.pinned },
+      });
+      openThread(activeThreadId);
+    });
+
+    $("btn-admin-lock").addEventListener("click", async () => {
+      if (!activeThreadId || !currentThreadObj) return;
+      await window.CapriApi.request("/api/admin/threads/" + encodeURIComponent(activeThreadId) + "/lock", {
+        method: "POST",
+        body: { locked: !currentThreadObj.locked },
+      });
+      openThread(activeThreadId);
+    });
+
+    $("btn-admin-delete").addEventListener("click", async () => {
+      if (!activeThreadId) return;
+      await window.CapriApi.request("/api/admin/threads/" + encodeURIComponent(activeThreadId), {
+        method: "DELETE",
+      });
+      hide($("thread-detail-view"));
+      show($("thread-list-view"));
+      loadThreads();
+    });
   }
 
   initEvents();
-  checkNodeAndSession();
+  initForumSession();
 })();

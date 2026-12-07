@@ -1,182 +1,178 @@
 <!DOCTYPE html>
-<html lang="en" class="portfolio-active">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070405" />
+  <meta name="theme-color" content="#0e1116" />
   <meta name="capri-api-base" content="" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: http://localhost:* http://127.0.0.1:*; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
-  <title>Capricorn - Profile</title>
-  <meta name="description" content="User profile, banner, avatar, bio, and 2FA security settings on Project Capri." />
+  <title>Arasaka - Profile</title>
+  <meta name="description" content="User profile, banner, avatar, bio, and 2FA security settings on Arasaka Forums." />
   <link rel="canonical" href="https://project-capri.tech/profile" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="forums.css" />
 </head>
-<body class="portfolio-active">
-  <div class="portfolio">
-    <header class="topbar">
-      <a href="./#home" class="brand" aria-label="Arasaka">
-        <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
-          <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
-          <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
-          <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
-          <circle cx="50" cy="30" r="11.5" fill="currentColor" />
-          <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
-          <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
-        </svg>
-        <span class="brand-text">Arasaka</span>
-      </a>
-      <nav class="topnav" aria-label="Primary">
-        <a href="./#home">[01 overview]</a>
-        <a href="forums">[02 forums]</a>
-        <a href="profile" aria-current="page">[03 profile]</a>
-        <a href="privacy">[04 privacy]</a>
-        <a href="terms">[05 terms]</a>
-      </nav>
+<body>
+  <div class="f-page">
+    <header class="f-header">
+      <div class="f-header-inner">
+        <a href="forums" class="f-brand">
+          <svg class="f-brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="8" />
+            <line x1="50" y1="91" x2="50" y2="33" stroke="currentColor" stroke-width="8.5" />
+            <line x1="50" y1="67" x2="28" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            <line x1="50" y1="67" x2="72" y2="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            <circle cx="50" cy="30" r="11.5" fill="currentColor" />
+            <circle cx="27.5" cy="46.5" r="11.5" fill="currentColor" />
+            <circle cx="72.5" cy="46.5" r="11.5" fill="currentColor" />
+          </svg>
+          <span>Arasaka Forums</span>
+        </a>
+        <a href="./#home" class="f-nav-link">Overview</a>
+      </div>
     </header>
 
-    <main class="shell profile-shell">
-      <section id="profile-status-bar" class="forum-header-bar">
+    <main class="f-main">
+      <section class="f-hero-bar">
         <div>
-          <h1 class="page-title">Identity Profile</h1>
-          <p class="page-sub">// PUBLIC CARD &amp; SECURITY CONTROLS</p>
+          <h1 class="f-title">Member Profile</h1>
+          <p class="f-subtitle">Customize your profile card, avatar, banner, and 2FA security.</p>
         </div>
-        <div class="forum-user-bar">
-          <span id="prof-node-status" class="status-pill">[ NODE: CHECKING ]</span>
-          <a class="term-btn" href="forums">[ back to forums ]</a>
+        <div class="f-hero-actions">
+          <a class="f-btn f-btn-primary" href="forums">Back to Forums</a>
         </div>
       </section>
 
-      <section id="profile-card" class="profile-card hidden">
-        <div id="prof-banner" class="profile-banner"></div>
-        <div class="profile-head-row">
-          <div id="prof-avatar-box" class="profile-avatar-box"></div>
-          <div class="profile-meta-main">
-            <div class="profile-name-row">
-              <h2 id="prof-display-name" class="profile-display"></h2>
-              <span id="prof-accent-tag" class="pill pink"></span>
+      <section id="profile-card" class="f-profile-card hidden">
+        <div id="prof-banner" class="f-banner"></div>
+        <div class="f-prof-head">
+          <div id="prof-avatar-box" class="f-avatar-lg"></div>
+          <div>
+            <div class="f-prof-name-row">
+              <h2 id="prof-display-name" class="f-prof-name"></h2>
+              <span id="prof-accent-tag" class="f-badge"></span>
             </div>
-            <div id="prof-handle" class="profile-handle"></div>
-            <div id="prof-status" class="profile-status-line"></div>
+            <div id="prof-handle" class="f-prof-handle"></div>
+            <div id="prof-status" class="f-prof-status"></div>
           </div>
         </div>
-        <p id="prof-bio" class="profile-bio"></p>
-        <div class="profile-meta-foot">
-          <a id="prof-website" class="author-link hidden" target="_blank" rel="noopener noreferrer"></a>
-          <span id="prof-standing" class="status-pill"></span>
-          <span id="prof-joined" class="status-pill"></span>
+        <div class="f-prof-body">
+          <p id="prof-bio" class="f-prof-bio"></p>
+          <div class="f-row">
+            <a id="prof-website" class="f-author-link hidden" target="_blank" rel="noopener noreferrer"></a>
+            <span id="prof-standing" class="f-badge"></span>
+            <span id="prof-joined" class="f-badge"></span>
+          </div>
         </div>
       </section>
 
-      <section id="profile-guest-notice" class="term-panel hidden">
-        <div class="term-panel-head">
-          <span>[ AUTHENTICATION REQUIRED TO EDIT PROFILE ]</span>
-          <a class="term-btn term-btn-primary" href="forums">[ login / register on forums ]</a>
+      <section id="profile-guest-notice" class="f-card hidden">
+        <div class="f-card-head">
+          <span>Sign In Required</span>
+          <a class="f-btn f-btn-sm f-btn-primary" href="forums">Go to Forums</a>
         </div>
-        <p class="term-hint">Sign in on the Forums page, or open a public profile with <code>?u=username</code>.</p>
+        <p class="f-guest-copy">
+          Sign in on Arasaka Forums to edit your profile, or visit a member profile via <code>?u=username</code>.
+        </p>
       </section>
 
-      <section id="profile-editor" class="term-panel hidden" aria-label="Edit Profile">
-        <div class="term-panel-head">
-          <span>[ EDIT PROFILE ]</span>
-          <span class="term-hint">All text screened by Capri Moderator. Images verified by magic bytes &amp; EXIF-stripped.</span>
+      <section id="profile-editor" class="f-card f-mb-20 hidden" aria-label="Edit Profile">
+        <div class="f-card-head">
+          <span>Edit Profile</span>
+          <span class="f-card-note">Screened by Capri · Images EXIF-stripped</span>
         </div>
-        <div id="edit-msg" class="form-msg hidden" role="alert"></div>
-        <form id="form-edit-profile" class="term-form">
-          <div class="profile-edit-grid">
-            <label class="term-label">
-              <span>DISPLAY NAME</span>
-              <input id="edit-display-name" class="term-input" type="text" maxlength="40" required />
+        <div id="edit-msg" class="f-alert hidden" role="alert"></div>
+        <form id="form-edit-profile" class="f-form">
+          <div class="f-edit-grid">
+            <label class="f-label">
+              <span>Display Name</span>
+              <input id="edit-display-name" class="f-input" type="text" maxlength="40" required />
             </label>
-            <label class="term-label">
-              <span>USERNAME</span>
-              <input id="edit-username" class="term-input" type="text" minlength="3" maxlength="24" required />
+            <label class="f-label">
+              <span>Username (3-16 chars)</span>
+              <input id="edit-username" class="f-input" type="text" minlength="3" maxlength="16" required />
             </label>
-            <label class="term-label">
-              <span>STATUS LINE</span>
-              <input id="edit-status" class="term-input" type="text" maxlength="60" placeholder="ONLINE // IN TERMINAL" />
+            <label class="f-label">
+              <span>Status Line</span>
+              <input id="edit-status" class="f-input" type="text" maxlength="60" placeholder="Online" />
             </label>
-            <label class="term-label">
-              <span>ACCENT TAG</span>
-              <input id="edit-accent" class="term-input" type="text" maxlength="24" placeholder="[ 4B CORE ]" />
+            <label class="f-label">
+              <span>Accent Tag</span>
+              <input id="edit-accent" class="f-input" type="text" maxlength="24" placeholder="[ 4B CORE ]" />
             </label>
-            <label class="term-label">
-              <span>WEBSITE (HTTPS ONLY)</span>
-              <input id="edit-website" class="term-input" type="url" maxlength="300" placeholder="https://example.com" />
+            <label class="f-label">
+              <span>Website (HTTPS only)</span>
+              <input id="edit-website" class="f-input" type="url" maxlength="300" placeholder="https://example.com" />
             </label>
-            <label class="term-label">
-              <span>AVATAR URL OR UPLOAD BELOW</span>
-              <input id="edit-avatar-url" class="term-input" type="text" maxlength="300" placeholder="/uploads/... or https://..." />
+            <label class="f-label">
+              <span>Avatar URL</span>
+              <input id="edit-avatar-url" class="f-input" type="text" maxlength="300" placeholder="/uploads/... or https://..." />
             </label>
           </div>
-          <label class="term-label">
-            <span>BANNER URL OR UPLOAD BELOW</span>
-            <input id="edit-banner-url" class="term-input" type="text" maxlength="300" placeholder="/uploads/... or https://..." />
+          <label class="f-label">
+            <span>Banner URL</span>
+            <input id="edit-banner-url" class="f-input" type="text" maxlength="300" placeholder="/uploads/... or https://..." />
           </label>
-          <label class="term-label">
-            <span>BIO (MAX 400 CHARS)</span>
-            <textarea id="edit-bio" class="term-textarea" rows="3" maxlength="400"></textarea>
+          <label class="f-label">
+            <span>Bio (no personal info)</span>
+            <textarea id="edit-bio" class="f-textarea" rows="3" maxlength="400"></textarea>
           </label>
-          <div class="term-inline-row">
-            <label class="term-btn">
-              [ upload avatar (PNG/JPG/WEBP/GIF) ]
+          <div class="f-row">
+            <label class="f-btn f-btn-sm">
+              Upload Avatar
               <input id="file-avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
             </label>
-            <label class="term-btn">
-              [ upload banner (PNG/JPG/WEBP/GIF) ]
+            <label class="f-btn f-btn-sm">
+              Upload Banner
               <input id="file-banner" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
             </label>
-            <button class="term-btn term-btn-primary" type="submit">[ save profile ]</button>
+            <button class="f-btn f-btn-primary" type="submit">Save Profile</button>
           </div>
         </form>
       </section>
 
-      <section id="security-panel" class="term-panel hidden" aria-label="2FA Security">
-        <div class="term-panel-head">
-          <span>[ TWO-FACTOR AUTHENTICATION (TOTP ANTI-REPLAY) ]</span>
-          <span id="twofa-status-badge" class="status-pill"></span>
+      <section id="security-panel" class="f-card hidden" aria-label="2FA Security">
+        <div class="f-card-head">
+          <span>Two-Factor Authentication (TOTP)</span>
+          <span id="twofa-status-badge" class="f-badge"></span>
         </div>
-        <div id="twofa-msg" class="form-msg hidden" role="alert"></div>
-        <div id="twofa-setup-box" class="hidden">
-          <p class="term-hint">Add this Base32 secret to your authenticator app (or scan the URI) and enter a 6-digit code to enable:</p>
-          <pre id="twofa-secret-out" class="core-code"></pre>
-          <div class="term-inline-row">
-            <input id="twofa-enable-code" class="term-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
-            <button id="btn-confirm-2fa" class="term-btn term-btn-primary" type="button">[ verify &amp; enable 2FA ]</button>
+        <div id="twofa-msg" class="f-alert hidden" role="alert"></div>
+        <div id="twofa-setup-box" class="f-mb-12 hidden">
+          <p class="f-twofa-hint">Add this Base32 secret to your authenticator app and verify a 6-digit code:</p>
+          <pre id="twofa-secret-out" class="f-twofa-secret"></pre>
+          <div class="f-row">
+            <input id="twofa-enable-code" class="f-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
+            <button id="btn-confirm-2fa" class="f-btn f-btn-primary" type="button">Verify &amp; Enable 2FA</button>
           </div>
         </div>
-        <div class="term-inline-row">
-          <button id="btn-start-2fa" class="term-btn term-btn-primary" type="button">[ setup 2FA ]</button>
-          <input id="disable-2fa-pw" class="term-input hidden" type="password" placeholder="Confirm password to disable 2FA" />
-          <button id="btn-disable-2fa" class="term-btn hidden" type="button">[ disable 2FA ]</button>
+        <div class="f-row">
+          <button id="btn-start-2fa" class="f-btn f-btn-primary" type="button">Setup 2FA</button>
+          <input id="disable-2fa-pw" class="f-input hidden" type="password" placeholder="Confirm password to disable 2FA" />
+          <button id="btn-disable-2fa" class="f-btn hidden" type="button">Disable 2FA</button>
         </div>
       </section>
-
-      <footer class="footer">
-        <span>CAPRI // CHAOS IN CODE</span>
-        <nav class="footer-nav" aria-label="Legal">
-          <a href="./#home">[ home ]</a>
-          <a href="forums">[ forums ]</a>
-          <a href="privacy">[ privacy ]</a>
-          <a href="terms">[ terms ]</a>
-        </nav>
-        <div class="footer-actions">
-          <button class="footer-link" type="button" data-cookie-prefs>[ cookies ]</button>
-        </div>
-      </footer>
     </main>
+
+    <footer class="f-footer">
+      <div class="f-footer-inner">
+        <span>ARASAKA FORUMS // CAPRI</span>
+        <nav class="f-footer-links" aria-label="Legal">
+          <a href="privacy">Privacy</a>
+          <a href="terms">Terms</a>
+        </nav>
+      </div>
+    </footer>
   </div>
 
   <script src="cookies.js"></script>

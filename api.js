@@ -114,6 +114,7 @@
       method,
       headers,
       credentials: "include",
+      cache: "no-store",
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
 
@@ -168,9 +169,18 @@
     return "";
   }
 
+  function hasConfiguredBackend() {
+    if (getApiBase()) return true;
+    return (
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+    );
+  }
+
   window.CapriApi = {
     getApiBase,
     setApiBase,
+    hasConfiguredBackend,
     getToken,
     setSession,
     resolveUrl,

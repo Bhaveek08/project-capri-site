@@ -1,8 +1,10 @@
 "use strict";
 
-// Moderator Bot Capri: deterministic multi-layer safety engine + optional LLM hook (via env)
-// Covers: hate crimes / hate speech, cyberbullying, public shaming / doxxing, and bad speech.
-// All scanning uses linear O(n) normalization and flat patterns (zero ReDoS backtracking).
+// Moderator Bot Capri:
+// 1. Blocks hate crimes / hate speech, cyberbullying, public shaming, and bad speech
+// 2. Strictly blocks ANY sharing of personal information (emails, phones, SSNs, addresses, cards)
+// 3. Checks whether a forum thread is placed in the right category/section
+// 4. Optional LLM second-pass via env vars (zero hardcoded keys)
 
 const LEET_MAP = {
   "0": "o",
@@ -20,11 +22,10 @@ const LEET_MAP = {
   "9": "g",
 };
 
-// Base64-encoded severe slurs/terms avoided in clear plaintext while still matching accurately in memory
 const HATE_TERMS = [
-  "bmlnZ2Vy", // racial slur
+  "bmlnZ2Vy",
   "bmlnZ2E=",
-  "ZmFnZ290", // homophobic slur
+  "ZmFnZ290",
   "a2lrZQ==",
   "Y2hpbms=",
   "c3BpYw==",
@@ -89,6 +90,29 @@ const BAD_SPEECH_TERMS = [
   "dumbass",
 ];
 
+const SECTION_KEYWORDS = {
+  TECH: [
+    "sql", "docker", "nginx", "postgres", "redis", "jwt", "auth", "2fa", "totp",
+    "csrf", "xss", "xxe", "security", "vulnerability", "exploit", "server", "api",
+    "linux", "javascript", "node", "python", "database", "cache", "proxy", "http",
+    "websocket", "encryption", "algorithm", "code", "architecture", "rls", "firewall",
+  ],
+  SHOWCASE: [
+    "built", "created", "made", "launched", "released", "showcase", "demo",
+    "portfolio", "my project", "check out my", "built this", "v1.0", "artwork",
+    "design preview", "feedback on my", "open source release",
+  ],
+  SUPPORT: [
+    "help", "how do i", "not working", "broken", "error", "issue", "crash",
+    "stuck", "cannot login", "cant login", "troubleshoot", "fix my", "why does",
+    "bug report", "need assistance", "failed to", "won't load",
+  ],
+  GENERAL: [
+    "welcome", "introduce", "discussion", "thoughts", "opinion", "community",
+    "hello", "chat", "news", "announcement", "off-topic", "idea",
+  ],
+};
+
 function normalizeForScan(input) {
   const s = String(input || "").slice(0, 8000).toLowerCase();
   let mapped = "";
@@ -110,40 +134,94 @@ function tokenizeWords(str) {
   return str.split(" ").filter(Boolean);
 }
 
-// Linear PII / doxxing detector (no backtracking regexes)
-function detectDoxxingPii(rawText) {
+// Strict linear PII / personal-info detector (blocks ANY sharing of personal info)
+function detectPersonalInfo(rawText) {
   const s = String(rawText || "").slice(0, 8000);
   const findings = [];
 
-  // Phone-like sequence: 10-13 digits with separators
+  // Phone-like sequence: 10-15 digits
   let digitRun = 0;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c >= "0" && c <= "9") {
       digitRun++;
     } else if (c !== "-" && c !== " " && c !== "(" && c !== ")" && c !== "+") {
-      if (digitRun >= 10 && digitRun <= 15) {
-        findings.push("phone_number");
+      if (digitRun >= 10 && digitRun <= 19) {
+        findings.push(digitRun >= 13 ? "card_or_phone_number" : "phone_number");
         break;
       }
       digitRun = 0;
     }
   }
-  if (digitRun >= 10 && digitRun <= 15 && !findings.includes("phone_number")) {
-    findings.push("phone_number");
+  if (digitRun >= 10 && digitRun <= 19 && findings.length === 0) {
+    findings.push(digitRun >= 13 ? "card_or_phone_number" : "phone_number");
   }
 
   // SSN pattern ###-##-####
   if (/\b\d{3}-\d{2}-\d{4}\b/.test(s)) {
-    findings.push("ssn_pattern");
+    findings.push("ssn");
   }
 
-  // Email leak combined with callout words
+  // Email address
   if (/[a-zA-Z0-9._+-]{1,40}@[a-zA-Z0-9.-]{2,40}\.[a-zA-Z]{2,12}/.test(s)) {
     findings.push("email_address");
   }
 
+  // Street address heuristic (e.g. "1234 Elm Street" / "my address is")
+  if (/\b\d{2,5}\s+[a-z]{2,20}\s+(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|dr)\b/i.test(s)) {
+    findings.push("street_address");
+  }
+
+  // Explicit personal info self-share phrases
+  const low = s.toLowerCase();
+  if (
+    low.includes("my phone number") ||
+    low.includes("my address is") ||
+    low.includes("call me at") ||
+    low.includes("my real name is") ||
+    low.includes("my ip is")
+  ) {
+    findings.push("personal_details");
+  }
+
   return findings;
+}
+
+// Checks whether thread title/body fits the selected forum section
+function checkTopicSection(selectedCategory, title, body) {
+  const cat = String(selectedCategory || "GENERAL").toUpperCase();
+  const text = (String(title || "") + " " + String(body || "")).toLowerCase().slice(0, 4000);
+
+  const scores = { TECH: 0, SHOWCASE: 0, SUPPORT: 0, GENERAL: 0 };
+  for (const [sec, terms] of Object.entries(SECTION_KEYWORDS)) {
+    for (let i = 0; i < terms.length; i++) {
+      if (text.includes(terms[i])) {
+        scores[sec] += 1;
+      }
+    }
+  }
+
+  // Determine strongest specific section (TECH / SHOWCASE / SUPPORT)
+  let bestSec = cat;
+  let bestScore = scores[cat] || 0;
+  for (const candidate of ["SUPPORT", "SHOWCASE", "TECH"]) {
+    if (scores[candidate] > bestScore) {
+      bestSec = candidate;
+      bestScore = scores[candidate];
+    }
+  }
+
+  const selectedScore = scores[cat] || 0;
+  // Trigger mismatch only when another specific section clearly dominates (>=2 hits and beats selected by >=2)
+  if (bestSec !== cat && bestScore >= 2 && bestScore - selectedScore >= 2) {
+    return {
+      ok: false,
+      suggestedCategory: bestSec,
+      reason: `Wrong thread section: this topic fits [${bestSec}] rather than [${cat}]. Please switch the section to ${bestSec}.`,
+    };
+  }
+
+  return { ok: true, suggestedCategory: cat, reason: "" };
 }
 
 function deterministicModerate(text) {
@@ -189,8 +267,8 @@ function deterministicModerate(text) {
     }
   }
 
-  // 3. Public shaming & doxxing / PII
-  const pii = detectDoxxingPii(rawLower);
+  // 3. Public shaming & strict personal information ban
+  const pii = detectPersonalInfo(rawLower);
   let hasShamingPhrase = false;
   for (const phrase of SHAMING_PHRASES) {
     if (mapped.includes(phrase) || collapsed.includes(phrase)) {
@@ -198,15 +276,17 @@ function deterministicModerate(text) {
       break;
     }
   }
-  if (hasShamingPhrase || pii.includes("ssn_pattern") || (pii.length > 0 && (mapped.includes("address") || mapped.includes("phone") || mapped.includes("real name") || mapped.includes("shame")))) {
+  if (hasShamingPhrase) {
     categories.add("public_shaming");
-    reasons.push("Public shaming, brigading, or personal data (doxxing) detected");
+    reasons.push("Public shaming or brigading is prohibited");
     if (maxSeverity !== "critical") maxSeverity = "high";
     strikeDelta = Math.max(strikeDelta, 2);
-  } else if (pii.length > 0) {
-    categories.add("pii_exposure");
-    reasons.push("Possible personal contact data detected; review recommended");
-    if (maxSeverity === "none") maxSeverity = "low";
+  }
+  if (pii.length > 0) {
+    categories.add("personal_info");
+    reasons.push("Sharing personal information (" + pii.join(", ") + ") is prohibited");
+    if (maxSeverity !== "critical") maxSeverity = "high";
+    strikeDelta = Math.max(strikeDelta, 1);
   }
 
   // 4. Bad speech / profanity
@@ -223,12 +303,10 @@ function deterministicModerate(text) {
     }
   }
 
-  let decision = "allow";
-  if (maxSeverity === "critical" || maxSeverity === "high" || maxSeverity === "medium") {
-    decision = "block";
-  } else if (maxSeverity === "low") {
-    decision = "flag";
-  }
+  const decision =
+    maxSeverity === "critical" || maxSeverity === "high" || maxSeverity === "medium"
+      ? "block"
+      : "allow";
 
   return {
     decision,
@@ -258,7 +336,7 @@ async function optionalLlmCheck(text, config) {
           {
             role: "system",
             content:
-              'Classify text for hate_crime, cyberbullying, public_shaming, or bad_speech. Reply JSON only: {"block":boolean,"category":string,"reason":string}',
+              'Classify text for hate_crime, cyberbullying, public_shaming, personal_info, or bad_speech. Reply JSON only: {"block":boolean,"category":string,"reason":string}',
           },
           { role: "user", content: String(text).slice(0, 2000) },
         ],
@@ -306,4 +384,4 @@ async function moderateContent(text, config = {}) {
   return base;
 }
 
-module.exports = { moderateContent, deterministicModerate };
+module.exports = { moderateContent, deterministicModerate, checkTopicSection };

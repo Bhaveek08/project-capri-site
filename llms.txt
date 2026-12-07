@@ -1,11 +1,11 @@
 # Project Capri (Capricorn)
 
-> Project Capri is a personal AI personality construct project and Discord bot ("Capri // Chaos in Code") running local 4B Core inference, paired with an interactive 3D ASCII website and community forums at https://project-capri.tech/.
+> Project Capri is a personal AI personality construct project and Discord bot running local 4B Core inference, paired with an interactive 3D ASCII website and Arasaka Forums at https://project-capri.tech/.
 
 ## Key Pages
 
 - [Home](https://project-capri.tech/): Interactive 3D ASCII rose, Arasaka override sequence, multi-cursor live portfolio assembly, and Project Capri overview.
-- [Forums](https://project-capri.tech/forums): Community discussions moderated by Moderator Bot Capri (public shaming, doxxing, bad speech, hate crimes, cyberbullying) with authenticated login/2FA.
+- [Arasaka Forums](https://project-capri.tech/forums): Community discussions moderated by Moderator Bot Capri (zero personal info, public shaming, bad speech, hate crimes, cyberbullying, and topic-section enforcement) with authenticated login/2FA.
 - [Profile](https://project-capri.tech/profile): Public user profile cards, bio/banner/avatar editor, and TOTP 2FA security controls.
 - [Privacy Policy](https://project-capri.tech/privacy): Data handling for the website and the Capri Discord bot.
 - [Terms of Use](https://project-capri.tech/terms): Scope of service, AI disclaimers, acceptable use, intellectual property, and non-affiliation notice.
