@@ -843,8 +843,34 @@ body {
 }
 
 @media (max-width: 600px) {
+  .f-header-inner {
+    padding: 12px 14px;
+  }
+
+  .f-brand {
+    font-size: 14.5px;
+    gap: 8px;
+  }
+
+  .f-main {
+    padding: 16px 14px 28px;
+  }
+
   .f-hero-bar {
     padding: 16px;
+    gap: 12px;
+  }
+
+  .f-hero-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .f-hero-actions .f-badge {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 
   .f-search-row {
@@ -869,6 +895,11 @@ body {
 
   .f-edit-grid {
     grid-template-columns: 1fr;
+  }
+
+  .f-footer-inner {
+    padding: 12px 14px;
+    font-size: 11px;
   }
 
   .cookie-banner {
