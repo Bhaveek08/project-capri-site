@@ -5,7 +5,7 @@
 ## Key Pages
 
 - [Home](https://project-capri.tech/): Interactive 3D ASCII rose, Arasaka override sequence, multi-cursor live portfolio assembly, and Project Capri overview.
-- [Privacy Policy](https://project-capri.tech/privacy): Data handling for the static website and the Capri Discord bot (no website cookies, analytics, or forms; local AI inference).
+- [Privacy Policy](https://project-capri.tech/privacy): Data handling for the static website and the Capri Discord bot (strictly necessary functional cookies/session state only; zero ad trackers; local AI inference).
 - [Terms of Use](https://project-capri.tech/terms): Scope of service, AI disclaimers, acceptable use, intellectual property, and non-affiliation notice.
 
 ## Technical Summary

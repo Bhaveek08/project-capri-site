@@ -208,16 +208,23 @@
       stageEl.classList.remove("active");
       stageEl.replaceChildren();
     }
+
+    window.dispatchEvent(new CustomEvent("capri:portfolio-ready"));
   }
 
   function play() {
     stop();
+
+    if (window.CapriCookies) {
+      window.CapriCookies.markBuilt();
+    }
 
     const portfolioEl = document.getElementById("portfolio");
     const stageEl = document.getElementById("build-stage");
     if (!portfolioEl || !stageEl) return;
 
     if (prefersReducedMotion()) {
+      window.dispatchEvent(new CustomEvent("capri:portfolio-ready"));
       return;
     }
 
@@ -656,7 +663,11 @@
       document.body.classList.add("portfolio-active");
       const port = document.getElementById("portfolio");
       if (port) port.setAttribute("aria-hidden", "false");
-      play();
+      if (window.CapriCookies && window.CapriCookies.hasBuilt()) {
+        window.dispatchEvent(new CustomEvent("capri:portfolio-ready"));
+      } else {
+        play();
+      }
     }
   });
 })();

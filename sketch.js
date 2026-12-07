@@ -46,22 +46,6 @@ const TAP_HINT_TIME = 2.0;
 // Tap-to-explode unlocks once the "tap the rose" prompt appears
 const ROSE_READY_TIME = TAP_HINT_TIME;
 
-const HACK_CHARS = "01#$@%&/\\|{}[]*+~<>?!^0123456789ABCDEF";
-const HACK_COMMANDS = [
-  "> ssh -f capri@acn002077.arasaka",
-  "[!] BYPASSING ICE_FIREWALL :: PORT_OPEN",
-  "sudo override --target=ARASAKA_OS",
-  "inject ./core.capri --uid=4B_CORE",
-  "0x7F: KILL_WATCHDOG // OK",
-  "DECRYPTING // PSYCHE_CONSTRUCT",
-  "chmod 777 /root/neural_link",
-  "rm -rf /sys/arasaka/lock/*",
-  "> core.chaos = true;",
-  "CAPRI // CHAOS IN CODE",
-  "HIJACK_COMPLETE [200 OK]",
-  ">>> OVERRIDE: CAPRI AWAKE <<<",
-];
-
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -389,21 +373,12 @@ let staticPoints = [];
 let stars = [];
 let fallingPetals = [];
 
-let stage = "rose"; // "rose" -> "burst" -> "login" -> "hack" -> "portfolio"
+let stage = "rose"; // "rose" -> "burst" -> "login" -> "portfolio"
 let simTime = 0;
 let burstTime = 0;
 let burstParticles = [];
 let loginTriggeredFromBurst = false;
 let loginTimers = [];
-
-let hackTime = 0;
-let hackSwapped = false;
-let hackColDelays = [];
-let hackColSpeeds = [];
-let hackColSeeds = [];
-let hackCmdDrops = [];
-let hackCanvas = null;
-let hackCtx = null;
 
 let isPaused = false;
 let userYaw = 0;
@@ -456,18 +431,6 @@ function allocateBuffers() {
   bBuf = new Uint8Array(total);
 }
 
-function syncHackCanvasSize(w, h) {
-  if (!hackCanvas) hackCanvas = document.getElementById("hack-canvas");
-  if (!hackCanvas) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  hackCanvas.width = Math.max(1, Math.round(w * dpr));
-  hackCanvas.height = Math.max(1, Math.round(h * dpr));
-  hackCtx = hackCanvas.getContext("2d");
-  if (hackCtx) {
-    hackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-}
-
 function computeGridDimensions(w, h) {
   const targetCellH = w < 640 ? 10.5 : 13.0;
   cellH = targetCellH;
@@ -476,7 +439,6 @@ function computeGridDimensions(w, h) {
   gridCols = Math.max(44, Math.floor(w / cellW));
   gridRows = Math.max(28, Math.floor(h / cellH));
   allocateBuffers();
-  syncHackCanvasSize(w, h);
 }
 
 function handleViewportResize() {
@@ -485,9 +447,6 @@ function handleViewportResize() {
     resizeCanvas(w, h);
   }
   computeGridDimensions(w, h);
-  if (stage === "hack") {
-    initHackColumns();
-  }
 }
 
 function setup() {
@@ -560,8 +519,25 @@ function setup() {
 
   if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
     stage = "portfolio";
-    showPortfolioLayer(true, false, true);
+    showPortfolioLayer(true, false, shouldAutoRunBuilderOnHash());
   }
+}
+
+function shouldAutoRunBuilderOnHash() {
+  if (window.CapriCookies && window.CapriCookies.hasBuilt()) {
+    return false;
+  }
+  try {
+    if (document.referrer) {
+      const refUrl = new URL(document.referrer, window.location.href);
+      if (refUrl.origin === window.location.origin && /(?:privacy|terms)/i.test(refUrl.pathname)) {
+        return false;
+      }
+    }
+  } catch {
+    // ignore malformed referrer
+  }
+  return true;
 }
 
 function initPortfolioUI() {
@@ -582,10 +558,9 @@ function initPortfolioUI() {
   window.addEventListener("hashchange", () => {
     if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
       clearLoginTimers();
-      stopCapriHack();
       hideLoginPortal();
       stage = "portfolio";
-      showPortfolioLayer(true, false, true);
+      showPortfolioLayer(true, false, shouldAutoRunBuilderOnHash());
     }
   });
 }
@@ -604,6 +579,21 @@ function hideLoginPortal() {
   loginEl.setAttribute("aria-hidden", "true");
 }
 
+function finishArasakaToPortfolio(loginEl) {
+  if (stage !== "login") return;
+  if (loginEl) {
+    loginEl.classList.add("exiting");
+    loginEl.setAttribute("aria-hidden", "true");
+  }
+  stage = "portfolio";
+  showPortfolioLayer(false, true, true);
+  setTimeout(() => {
+    if (stage === "portfolio") {
+      hideLoginPortal();
+    }
+  }, 500);
+}
+
 function startArasakaLogin() {
   stage = "login";
   clearLoginTimers();
@@ -613,7 +603,7 @@ function startArasakaLogin() {
   const statusEl = document.getElementById("arasaka-login-status");
 
   if (!loginEl || !uidValueEl || !statusEl) {
-    startCapriHackTransition();
+    finishArasakaToPortfolio(null);
     return;
   }
 
@@ -666,207 +656,9 @@ function startArasakaLogin() {
 
   loginTimers.push(
     setTimeout(() => {
-      if (stage !== "login") return;
-      startCapriHackTransition();
-    }, typedDoneMs + 1540)
+      finishArasakaToPortfolio(loginEl);
+    }, typedDoneMs + 1680)
   );
-}
-
-function initHackColumns() {
-  const rng = mulberry32(9902077 + gridCols * 17);
-  hackColDelays = new Float32Array(gridCols);
-  hackColSpeeds = new Float32Array(gridCols);
-  hackColSeeds = new Float32Array(gridCols);
-  for (let c = 0; c < gridCols; c++) {
-    hackColDelays[c] = rng() * 0.24;
-    hackColSpeeds[c] = 1.05 + rng() * 0.42;
-    hackColSeeds[c] = rng() * 1000;
-  }
-}
-
-function startCapriHackTransition() {
-  stage = "hack";
-  hackTime = 0;
-  hackSwapped = false;
-  initHackColumns();
-
-  const rng = mulberry32(4042077);
-  hackCmdDrops = [];
-  for (let i = 0; i < 22; i++) {
-    const cmd = HACK_COMMANDS[i % HACK_COMMANDS.length];
-    const maxCol = Math.max(0, gridCols - cmd.length - 1);
-    const col = maxCol > 0 ? Math.floor(rng() * (maxCol + 1)) : 0;
-    hackCmdDrops.push({
-      text: cmd,
-      col,
-      startRow: -1 - rng() * 24 - i * 1.4,
-      speed: 34 + rng() * 26,
-      tint: i % 4,
-      glitchFreq: 12 + rng() * 18,
-    });
-  }
-
-  const { w, h } = getViewportSize();
-  syncHackCanvasSize(w, h);
-  if (hackCanvas) {
-    hackCanvas.classList.add("active");
-  }
-}
-
-function stopCapriHack() {
-  if (hackCtx && hackCanvas) {
-    hackCtx.clearRect(0, 0, hackCanvas.width, hackCanvas.height);
-  }
-  if (hackCanvas) {
-    hackCanvas.classList.remove("active");
-  }
-  hackCmdDrops = [];
-}
-
-function drawHackTransition(dt) {
-  if (!hackCtx || !hackCanvas) {
-    hideLoginPortal();
-    stage = "portfolio";
-    showPortfolioLayer();
-    return;
-  }
-
-  hackTime += dt;
-  const { w, h } = getViewportSize();
-  hackCtx.clearRect(0, 0, w, h);
-
-  const offsetX = (w - gridCols * cellW) * 0.5 + cellW * 0.5;
-  const offsetY = (h - gridRows * cellH) * 0.5 + cellH * 0.5;
-
-  const sweepInEnd = 1.12;
-  const revealStart = 1.18;
-  const hackDone = 2.42;
-
-  if (!hackSwapped && hackTime >= sweepInEnd) {
-    hackSwapped = true;
-    hideLoginPortal();
-    showPortfolioLayer(false, true, true);
-  }
-
-  hackCtx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
-  hackCtx.textAlign = "center";
-  hackCtx.textBaseline = "middle";
-
-  // 1. Falling curtain background (wipes Arasaka out top->bottom, then clears top->bottom to reveal Capri)
-  for (let col = 0; col < gridCols; col++) {
-    const delay = hackColDelays[col] || 0;
-    const speed = hackColSpeeds[col] || 1.2;
-    const fallFront = clamp((hackTime - delay) * speed * gridRows, -2, gridRows + 3);
-    const clearFront = hackTime < revealStart
-      ? -1
-      : clamp((hackTime - revealStart - delay * 0.75) * speed * 1.15 * gridRows, -2, gridRows + 3);
-
-    const rStart = Math.max(0, Math.floor(clearFront));
-    const rEnd = Math.min(gridRows - 1, Math.floor(fallFront));
-    if (rEnd < rStart) continue;
-
-    const xLeft = offsetX + col * cellW - cellW * 0.52;
-    const yTop = offsetY + rStart * cellH - cellH * 0.52;
-    const bandH = (rEnd - rStart + 1) * cellH + 1;
-    hackCtx.fillStyle = "rgba(7, 4, 5, 0.94)";
-    hackCtx.fillRect(xLeft, yTop, cellW + 0.8, bandH);
-  }
-
-  // Horizontal glitch bar flashes
-  const frameSeed = Math.floor(hackTime * 28);
-  for (let g = 0; g < 4; g++) {
-    const hHash = Math.sin(frameSeed * 19.7 + g * 47.3) * 43758.5453;
-    const frac = hHash - Math.floor(hHash);
-    if (frac > 0.65) {
-      const bandRow = Math.floor(((frac - 0.65) / 0.35) * gridRows);
-      const maxRowProg = clamp((hackTime / sweepInEnd) * gridRows, 0, gridRows);
-      if (bandRow <= maxRowProg) {
-        hackCtx.fillStyle = g % 2 === 0 ? "rgba(255, 45, 120, 0.14)" : "rgba(43, 255, 136, 0.12)";
-        hackCtx.fillRect(0, offsetY + bandRow * cellH - cellH * 0.5, w, cellH * (1 + (g % 2)));
-      }
-    }
-  }
-
-  // 2. Vertical falling glitchy ASCII columns
-  for (let col = 0; col < gridCols; col++) {
-    const delay = hackColDelays[col] || 0;
-    const speed = hackColSpeeds[col] || 1.2;
-    const seed = hackColSeeds[col] || col;
-    const fallFront = (hackTime - delay) * speed * gridRows;
-    const clearFront = hackTime < revealStart
-      ? -1
-      : (hackTime - revealStart - delay * 0.75) * speed * 1.15 * gridRows;
-
-    const rMin = Math.max(0, Math.floor(clearFront) - 2);
-    const rMax = Math.min(gridRows - 1, Math.floor(fallFront));
-    if (rMax < rMin) continue;
-
-    // Sparse dense hacker rain per column
-    const streamStep = (col % 3 === 0) ? 1 : 2;
-    for (let row = rMin; row <= rMax; row += streamStep) {
-      const distFromEdge = fallFront - row;
-      const cellHash = Math.sin((col * 31.7 + row * 17.3 + Math.floor(hackTime * 22)) * 1.13) * 43758.5453;
-      const f = cellHash - Math.floor(cellHash);
-
-      if (distFromEdge > 2.2 && f < 0.76) continue;
-
-      const chIdx = Math.floor(Math.abs(Math.sin(seed + row * 3.1 + Math.floor(hackTime * 26) * 0.7)) * HACK_CHARS.length) % HACK_CHARS.length;
-      const ch = HACK_CHARS[chIdx];
-      const jitterX = f > 0.94 ? (f > 0.97 ? cellW : -cellW) : 0;
-
-      if (distFromEdge <= 1.6) {
-        hackCtx.fillStyle = f > 0.5 ? "#eaf0ff" : "#2bff88";
-      } else if (f > 0.92) {
-        hackCtx.fillStyle = "#ff2d78";
-      } else if (f > 0.84) {
-        hackCtx.fillStyle = "#2bff88";
-      } else {
-        hackCtx.fillStyle = "rgba(230, 0, 24, 0.78)";
-      }
-      hackCtx.fillText(ch, offsetX + col * cellW + jitterX, offsetY + row * cellH);
-    }
-  }
-
-  // 3. Falling glitchy ASCII command lines from the top
-  for (let i = 0; i < hackCmdDrops.length; i++) {
-    const drop = hackCmdDrops[i];
-    const rowFloat = drop.startRow + hackTime * drop.speed;
-    const row = Math.round(rowFloat);
-    if (row < 0 || row >= gridRows) continue;
-
-    const glitchTick = Math.floor(hackTime * drop.glitchFreq + i);
-    const rowShift = ((glitchTick * 7 + i * 3) % 11 === 0) ? ((i % 2 === 0 ? 1 : -1) * 2) : 0;
-    const txt = drop.text;
-    const py = offsetY + row * cellH;
-
-    for (let k = 0; k < txt.length; k++) {
-      const col = drop.col + k + rowShift;
-      if (col < 0 || col >= gridCols) continue;
-
-      let ch = txt[k];
-      const mutHash = Math.sin((k * 13.7 + glitchTick * 5.9 + i) * 2.1) * 43758.5453;
-      const mf = mutHash - Math.floor(mutHash);
-      if (mf > 0.89 && ch !== " ") {
-        ch = HACK_CHARS[Math.floor(mf * 97) % HACK_CHARS.length];
-      }
-
-      if (drop.tint === 0) {
-        hackCtx.fillStyle = mf > 0.82 ? "#eaf0ff" : "#2bff88";
-      } else if (drop.tint === 1) {
-        hackCtx.fillStyle = mf > 0.82 ? "#ff2d78" : "#ff5c70";
-      } else if (drop.tint === 2) {
-        hackCtx.fillStyle = mf > 0.85 ? "#2bff88" : "#eaf0ff";
-      } else {
-        hackCtx.fillStyle = mf > 0.8 ? "#ff2d78" : "#ff2a3c";
-      }
-      hackCtx.fillText(ch, offsetX + col * cellW, py);
-    }
-  }
-
-  if (hackTime >= hackDone) {
-    stopCapriHack();
-    stage = "portfolio";
-  }
 }
 
 function showPortfolioLayer(skipHistory, fromBreach, runBuilder) {
@@ -882,6 +674,9 @@ function showPortfolioLayer(skipHistory, fromBreach, runBuilder) {
   }
   if (runBuilder && window.CapriBuilder) {
     window.CapriBuilder.play();
+  } else {
+    if (window.CapriCookies) window.CapriCookies.markBuilt();
+    window.dispatchEvent(new CustomEvent("capri:portfolio-ready"));
   }
   if (!skipHistory && window.location.hash !== "#home") {
     history.replaceState(null, "", "#home");
@@ -893,7 +688,6 @@ function resetToRose() {
     window.CapriBuilder.stop();
   }
   clearLoginTimers();
-  stopCapriHack();
   hideLoginPortal();
   stage = "rose";
   simTime = 0;
@@ -1422,7 +1216,7 @@ function draw() {
       loginTriggeredFromBurst = true;
       startArasakaLogin();
     }
-  } else if (stage === "login" || stage === "hack" || stage === "portfolio") {
+  } else if (stage === "login" || stage === "portfolio") {
     if (root) root.classList.remove("ready");
     simTime += dt;
     bgColor = "#070405";
@@ -1438,9 +1232,6 @@ function draw() {
       } else {
         burstParticles = [];
       }
-    }
-    if (stage === "hack") {
-      drawHackTransition(dt);
     }
   }
 

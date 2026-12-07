@@ -19,7 +19,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const vm = require("vm");
-            for (const js of ["boot.js", "builder.js", "sketch.js"]) {
+            for (const js of ["boot.js", "cookies.js", "builder.js", "sketch.js"]) {
               new vm.Script(fs.readFileSync(js, "utf8"), { filename: js });
             }
             for (const html of ["index.html", "privacy.html", "terms.html", "404.html"]) {
@@ -34,7 +34,9 @@ jobs:
             for (const req of ["CNAME", "robots.txt", "sitemap.xml", "llms.txt", ".nojekyll", ".well-known/security.txt"]) {
               if (!fs.existsSync(req)) throw new Error("Missing required file: " + req);
             }
-            const builder = fs.readFileSync("builder.js", "utf8");
-            if (/\binnerHTML\b|\beval\b|\bFunction\b/.test(builder)) throw new Error("Unsafe sink in builder.js");
+            for (const js of ["cookies.js", "builder.js"]) {
+              const src = fs.readFileSync(js, "utf8");
+              if (/\binnerHTML\b|\beval\b|\bFunction\b/.test(src)) throw new Error("Unsafe sink in " + js);
+            }
             console.log("All static security, SEO, and syntax checks passed.");
           '

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests;"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests;"
   />
   <meta name="referrer" content="no-referrer" />
   <title>Capricorn - Privacy Policy</title>
@@ -62,10 +62,18 @@
         <ul>
           <li><b>Hosting:</b> This static site is served over HTTPS via GitHub Pages. GitHub may log standard request metadata (including IP address and user-agent) to deliver and secure the service under GitHub's privacy policy.</li>
           <li><b>External Assets:</b> Fonts and libraries are loaded from Google Fonts and Cloudflare CDN (cdnjs) with Subresource Integrity verification where supported, which receive standard HTTP request metadata (such as your IP address) under their respective privacy policies.</li>
-          <li><b>No Tracking or Storage:</b> This website uses no analytics, advertising pixels, cookies, localStorage/sessionStorage tracking, backend databases, or data collection forms.</li>
+          <li><b>No Tracking or Ad Pixels:</b> This website uses no advertising pixels, behavioral profiling, third-party analytics, backend databases, or data collection forms.</li>
         </ul>
 
-        <h2>2. Capri Discord Bot</h2>
+        <h2 id="cookies">2. Cookies &amp; Browser Storage</h2>
+        <p>We use only strictly necessary first-party cookies and browser storage to operate site navigation and remember your preferences:</p>
+        <ul>
+          <li><b>capri_consent (Cookie, 180 days, SameSite=Lax):</b> Stores your cookie notice choice (<code>accepted</code> or <code>essential</code>) so the banner stays dismissed across pages.</li>
+          <li><b>capri_built (Session Cookie &amp; sessionStorage):</b> Records whether the intro portfolio build has already played in your current browser session so returning from Privacy or Terms opens the portfolio directly.</li>
+        </ul>
+        <p>You can review or update your cookie preference anytime using the <b>[ cookies ]</b> button in the footer, or clear cookies through your browser settings.</p>
+
+        <h2>3. Capri Discord Bot</h2>
         <ul>
           <li><b>Message Content:</b> Messages directed to the bot (mentions, replies, direct messages, or active channels) are processed to generate responses.</li>
           <li><b>Identifiers:</b> Discord user, server, and channel IDs provided by Discord are used to route responses and operate server features.</li>
@@ -73,16 +81,16 @@
         </ul>
         <p>AI inference executes locally on the operator's hardware. Data is not sold, rented, or shared with third-party advertisers. Message delivery remains subject to Discord's privacy policy.</p>
 
-        <h2>3. User Rights &amp; Data Deletion</h2>
+        <h2>4. User Rights &amp; Data Deletion</h2>
         <ul>
           <li>You may stop bot data processing at any time by ceasing interaction with the bot or removing it from your server.</li>
           <li>Depending on your jurisdiction (including GDPR or CCPA rights), you may request access to or deletion of temporary conversation context associated with your Discord ID via the bot's official Discord support channel or by opening a privacy request on the <a href="https://github.com/Bhaveek08/project-capri-site/issues" target="_blank" rel="noopener noreferrer">project repository</a>.</li>
         </ul>
 
-        <h2>4. Age Requirement</h2>
+        <h2>5. Age Requirement</h2>
         <p>Users must meet Discord's minimum age requirement (13 years old, or the minimum age required by applicable local law) to use the bot.</p>
 
-        <h2>5. Policy Updates</h2>
+        <h2>6. Policy Updates</h2>
         <p>This policy may be updated at any time. The "Last Updated" date above indicates the effective revision.</p>
       </article>
 
@@ -92,8 +100,13 @@
           <a href="./#home">[ home ]</a>
           <a href="terms">[ terms ]</a>
         </nav>
+        <div class="footer-actions">
+          <button class="footer-link" type="button" data-cookie-prefs>[ cookies ]</button>
+        </div>
       </footer>
     </main>
   </div>
+
+  <script src="cookies.js"></script>
 </body>
 </html>
