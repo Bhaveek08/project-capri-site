@@ -725,6 +725,80 @@ body.portfolio-active::before {
 .core-code .op { color: var(--red); }
 .core-code .b { color: var(--red-bright); }
 
+.core-term-ui {
+  border-top: 1px dashed var(--edge);
+  padding: 10px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.core-term-log {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+.core-log-line.cmd { color: var(--text); }
+.core-log-line.ok { color: #2bff88; }
+.core-log-line.err { color: var(--red-soft); }
+
+.core-term-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.core-term-prompt {
+  color: var(--red-bright);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.core-term-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.core-term-input::placeholder {
+  color: var(--faint);
+}
+
+.core-term-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.core-chip {
+  appearance: none;
+  background: rgba(24, 5, 8, 0.78);
+  border: 1px dashed var(--edge);
+  color: var(--mute);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 3px 7px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.core-chip:hover {
+  color: var(--text);
+  border-color: var(--red-bright);
+}
+
+.hero-pills .pill {
+  cursor: pointer;
+}
+
 .caret {
   display: inline-block;
   width: 8px;

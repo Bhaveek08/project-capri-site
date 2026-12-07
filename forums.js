@@ -44,7 +44,12 @@
 
   function openAuthModal(tab) {
     show($("auth-backdrop"));
-    setMsg($("auth-error"), "");
+    setMsg(
+      $("auth-error"),
+      backendOnline
+        ? ""
+        : "Forums API backend is not yet connected to this domain. Open http://localhost:3000/forums locally or deploy render.yaml to enable live registration & login."
+    );
     if (tab === "register") {
       hide($("form-login"));
       show($("form-register"));

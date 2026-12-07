@@ -100,14 +100,12 @@
       headers.set("Content-Type", "application/json");
     }
 
-    const base = getApiBase();
-    const isCrossOriginStatic =
-      !base &&
-      window.location.hostname !== "localhost" &&
-      window.location.hostname !== "127.0.0.1";
-
-    if (isCrossOriginStatic && path.startsWith("/api/")) {
-      // Check if reverse proxy serves /api on same origin; otherwise caller handles network/404 cleanly
+    if (path.startsWith("/api/") && !hasConfiguredBackend()) {
+      const err = new Error(
+        "Forums backend API is not yet linked to project-capri.tech. Deploy render.yaml and set capri-api-base, or open http://localhost:3000/forums locally."
+      );
+      err.status = 503;
+      throw err;
     }
 
     const resp = await fetch(resolveUrl(path), {

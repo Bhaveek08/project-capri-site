@@ -3,6 +3,7 @@
 const http = require("http");
 const { loadConfig } = require("./config");
 const { MemoryStore } = require("./store/memoryStore");
+const { FileStore } = require("./store/fileStore");
 const { PgStore } = require("./store/pgStore");
 const { RateLimiter } = require("./security/rateLimit");
 const { attachWebSocketServer } = require("./ws");
@@ -14,6 +15,12 @@ async function main() {
   let store;
   if (config.databaseUrl) {
     store = new PgStore(config.databaseUrl);
+    await store.init();
+  } else if (config.dataFile) {
+    if (config.nodeEnv === "production") {
+      throw new Error("DATABASE_URL is required in production.");
+    }
+    store = new FileStore(config.dataFile);
     await store.init();
   } else {
     if (config.nodeEnv === "production") {

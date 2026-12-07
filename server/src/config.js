@@ -62,6 +62,7 @@ function loadConfig(overrides = {}) {
     ),
     cookieSecure: env.COOKIE_SECURE === "true",
     uploadDir: env.UPLOAD_DIR || "",
+    dataFile: env.DATA_FILE || "",
     adminEmail: (env.ADMIN_EMAIL || "tarushagrawal5@gmail.com").trim().toLowerCase(),
     adminUsername: (env.ADMIN_USERNAME || "zipi").trim().toLowerCase(),
     skipEmailMxCheck: env.SKIP_EMAIL_MX_CHECK === "true",

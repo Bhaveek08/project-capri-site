@@ -84,8 +84,8 @@ function makeBasisY(dx, dy, dz) {
 }
 
 // High-detail cached parametric spiral rose mesh
-const ROSE_SPIRAL = 280;
-const ROSE_ALONG = 11;
+const ROSE_SPIRAL = 460;
+const ROSE_ALONG = 18;
 const ROSE_CACHE_STEPS = 48;
 const roseMeshCache = new Map();
 
@@ -133,18 +133,20 @@ function getRoseMesh(bloomVal) {
       const idx = ia * ROSE_ALONG + iv;
       const v = iv / (ROSE_ALONG - 1);
       const cup = 1.92 * v * v * Math.pow(1.28 * v - 1, 2) * sinL;
-      const r = width * (v * sinL + cup * cosL) * 0.78 * radPinch;
-      const y = width * (v * cosL - cup * sinL) * 0.78 * yPinch;
+      const ruffle = 0.024 * Math.sin(angle * 7.2 + v * 2.1) * Math.pow(v, 2.2) * uNorm;
+      const r = (width * (v * sinL + cup * cosL) + ruffle) * 0.78 * radPinch;
+      const y = (width * (v * cosL - cup * sinL) + ruffle * 0.55) * 0.78 * yPinch;
 
       px[idx] = r * sinA;
       py[idx] = y;
       pz[idx] = r * cosA;
 
-      const heartShade = 0.25 + 0.75 * Math.pow(1 - uNorm, 0.75);
-      const baseShade = 0.32 + 0.68 * Math.pow(v, 0.68);
-      ao[idx] = clamp(heartShade * baseShade * 1.15, 0.16, 1.0);
+      const heartShade = 0.22 + 0.78 * Math.pow(1 - uNorm, 0.72);
+      const baseShade = 0.30 + 0.70 * Math.pow(v, 0.65);
+      const veinShade = 1.0 + 0.08 * Math.sin(angle * 22.0 + v * 4.0) * v;
+      ao[idx] = clamp(heartShade * baseShade * veinShade * 1.15, 0.14, 1.0);
       isRim[idx] = v >= 0.88 ? 1 : 0;
-      isDew[idx] = v >= 0.85 && (ia * 19 + iv * 29) % 79 === 0 ? 1 : 0;
+      isDew[idx] = v >= 0.84 && (ia * 19 + iv * 29) % 67 === 0 ? 1 : 0;
     }
   }
 
@@ -222,14 +224,14 @@ function buildSingleRoseParts() {
     ];
   }
 
-  for (let si = 0; si <= 68; si++) {
-    const u = si / 68;
+  for (let si = 0; si <= 92; si++) {
+    const u = si / 92;
     const [cx, cy, cz] = stemPoint(u);
     const radius = 0.026 * (1 - 0.15 * u) + 0.015 * Math.pow(Math.max(0, u - 0.88) / 0.12, 1.5);
     const appear = TIMELINE.stemStart + (TIMELINE.stemEnd - TIMELINE.stemStart) * u;
 
-    for (let ai = 0; ai < 10; ai++) {
-      const ang = (ai / 10) * TAU;
+    for (let ai = 0; ai < 14; ai++) {
+      const ang = (ai / 14) * TAU;
       const nx = Math.cos(ang);
       const nz = Math.sin(ang);
       staticPts.push({
@@ -245,28 +247,29 @@ function buildSingleRoseParts() {
     }
   }
 
-  // Thorns along the stem
+  // Curved thorns along the stem
   const thornSpecs = [
-    { u: 0.28, ang: 0.3 },
-    { u: 0.44, ang: 2.5 },
-    { u: 0.62, ang: -0.9 },
-    { u: 0.78, ang: 1.8 },
+    { u: 0.24, ang: 0.3 },
+    { u: 0.39, ang: 2.4 },
+    { u: 0.54, ang: -0.9 },
+    { u: 0.70, ang: 1.8 },
+    { u: 0.83, ang: -2.6 },
   ];
   for (const th of thornSpecs) {
     const [bx, by, bz] = stemPoint(th.u);
     const dirX = Math.cos(th.ang);
     const dirZ = Math.sin(th.ang);
     const appear = TIMELINE.stemStart + (TIMELINE.stemEnd - TIMELINE.stemStart) * th.u + 0.12;
-    for (let k = 0; k <= 5; k++) {
-      const f = k / 5;
+    for (let k = 0; k <= 8; k++) {
+      const f = k / 8;
       staticPts.push({
-        x: bx + dirX * (0.024 + f * 0.055),
-        y: by + f * 0.025,
-        z: bz + dirZ * (0.024 + f * 0.055),
+        x: bx + dirX * (0.024 + f * 0.062),
+        y: by + f * 0.022 - f * f * 0.016,
+        z: bz + dirZ * (0.024 + f * 0.062),
         nx: dirX, ny: 0.4, nz: dirZ,
         kind: "stem",
-        ao: 0.9,
-        ch: null,
+        ao: 0.92 - f * 0.12,
+        ch: f > 0.7 ? "^" : null,
         appear,
       });
     }
@@ -298,12 +301,13 @@ function buildSingleRoseParts() {
       });
     }
 
-    for (let si = 0; si <= 18; si++) {
-      const s = si / 18;
-      const half = lc.wid * Math.sqrt(s) * Math.pow(1 - s, 0.72) * 2.15 * (1 + 0.06 * Math.sin(s * 34));
+    for (let si = 0; si <= 26; si++) {
+      const s = si / 26;
+      const serration = 1 + 0.08 * Math.sin(s * 42);
+      const half = lc.wid * Math.sqrt(s) * Math.pow(1 - s, 0.72) * 2.15 * serration;
       const curl = -0.08 * s * s;
-      for (let wi = -5; wi <= 5; wi++) {
-        const w = wi / 5;
+      for (let wi = -7; wi <= 7; wi++) {
+        const w = wi / 7;
         const crease = 0.028 * w * w;
         const rw = w * half * cr - (curl + crease) * sr;
         const rh = w * half * sr + (curl + crease) * cr;
@@ -316,12 +320,14 @@ function buildSingleRoseParts() {
           basis.f[1] * cr + basis.r[1] * (w * 0.45),
           basis.f[2] * cr + basis.r[2] * (w * 0.45)
         );
+        const isMidrib = wi === 0;
+        const isVein = !isMidrib && si % 3 === 0 && Math.abs(wi) <= 5;
         staticPts.push({
           x: px, y: py, z: pz,
           nx: nnx, ny: nny, nz: nnz,
-          kind: "leaf",
-          ao: 0.48 + 0.52 * s,
-          ch: null,
+          kind: isMidrib ? "stem" : "leaf",
+          ao: isMidrib ? 0.96 : isVein ? 0.88 : 0.48 + 0.52 * s,
+          ch: isMidrib ? "|" : null,
           appear: stemArrive + 0.15 + s * 0.45,
         });
       }
@@ -385,6 +391,11 @@ let userYaw = 0;
 let userPitch = 0;
 let targetYaw = 0;
 let targetPitch = 0;
+let userZoom = 1.0;
+let targetZoom = 1.0;
+let windX = 0;
+let windY = 0;
+let cursorSparks = [];
 let isDragging = false;
 let activePointerId = null;
 let downX = 0;
@@ -413,7 +424,7 @@ function getSceneMetrics() {
   const pxPerUnitY = (H * 0.85) / 1.84;
   const pxPerUnitX = (W * 0.95) / 1.12;
   const pxPerUnit = Math.min(pxPerUnitY, pxPerUnitX);
-  const fov = (pxPerUnit * camDist) / cellH;
+  const fov = ((pxPerUnit * camDist) / cellH) * userZoom;
   const centerX = gridCols * 0.5;
   const centerY = gridRows * 0.49;
   const worldYOffset = 0.21;
@@ -432,12 +443,12 @@ function allocateBuffers() {
 }
 
 function computeGridDimensions(w, h) {
-  const targetCellH = w < 640 ? 10.5 : 13.0;
+  const targetCellH = w < 640 ? 8.5 : 10.0;
   cellH = targetCellH;
   cellW = targetCellH * 0.56;
-  fontSize = Math.round(targetCellH * 0.96);
-  gridCols = Math.max(44, Math.floor(w / cellW));
-  gridRows = Math.max(28, Math.floor(h / cellH));
+  fontSize = Math.round(targetCellH * 0.98);
+  gridCols = Math.max(52, Math.floor(w / cellW));
+  gridRows = Math.max(32, Math.floor(h / cellH));
   allocateBuffers();
 }
 
@@ -486,6 +497,20 @@ function setup() {
   });
 
   window.addEventListener("pointermove", (e) => {
+    if (stage === "rose" && !isDragging) {
+      const mx = (e.clientX / Math.max(1, width)) - 0.5;
+      const my = (e.clientY / Math.max(1, height)) - 0.5;
+      windX = clamp(mx * 0.35, -0.25, 0.25);
+      windY = clamp(my * 0.2, -0.15, 0.15);
+      if (cursorSparks.length < 40) {
+        cursorSparks.push({
+          col: Math.round(e.clientX / cellW),
+          row: Math.round(e.clientY / cellH),
+          life: 0.45,
+          ch: (cursorSparks.length % 2 === 0) ? "*" : "+",
+        });
+      }
+    }
     if (!isDragging || stage !== "rose" || e.pointerId !== activePointerId) return;
     const dx = e.clientX - lastPointerX;
     const dy = e.clientY - lastPointerY;
@@ -494,6 +519,12 @@ function setup() {
     targetYaw += dx * 0.0065;
     targetPitch = clamp(targetPitch + dy * 0.005, -0.55, 0.55);
   });
+
+  root.addEventListener("wheel", (e) => {
+    if (stage !== "rose") return;
+    e.preventDefault();
+    targetZoom = clamp(targetZoom - e.deltaY * 0.0008, 0.78, 1.55);
+  }, { passive: false });
 
   window.addEventListener("pointerup", (e) => {
     if (!isDragging || e.pointerId !== activePointerId) return;
@@ -769,7 +800,7 @@ function triggerPetalBurst() {
   const fVec = HERO_ROSE.basis.f;
   const sc = HERO_ROSE.scale;
 
-  for (let vi = 0; vi < mesh.total; vi += 6) {
+  for (let vi = 0; vi < mesh.total; vi += 14) {
     const lx = mesh.px[vi];
     const ly = mesh.py[vi];
     const lz = mesh.pz[vi];
@@ -779,7 +810,7 @@ function triggerPetalBurst() {
     spawnParticle(wx, wy, wz, "crimson", 1.0);
   }
 
-  for (let i = 0; i < staticPoints.length; i += 4) {
+  for (let i = 0; i < staticPoints.length; i += 7) {
     const pt = staticPoints[i];
     spawnParticle(pt.x, pt.y, pt.z, pt.kind, 0.8);
   }
@@ -935,10 +966,13 @@ function drawSingleRoseScene(t, fadeOut) {
 
   userYaw += (targetYaw - userYaw) * 0.12;
   userPitch += (targetPitch - userPitch) * 0.12;
+  userZoom += (targetZoom - userZoom) * 0.12;
+  windX *= 0.96;
+  windY *= 0.96;
 
   const turnAmp = smoothstep(1.5, 4.5, t);
-  const totalYaw = Math.sin(t * 0.25) * 0.34 * turnAmp + userYaw + mx;
-  const totalPitch = 0.05 + Math.sin(t * 0.18) * 0.05 * turnAmp + userPitch + my;
+  const totalYaw = Math.sin(t * 0.25) * 0.34 * turnAmp + userYaw + mx + windX * 0.4;
+  const totalPitch = 0.05 + Math.sin(t * 0.18) * 0.05 * turnAmp + userPitch + my + windY * 0.3;
 
   const cy = Math.cos(totalYaw);
   const sy = Math.sin(totalYaw);
@@ -1099,7 +1133,7 @@ function drawSingleRoseScene(t, fadeOut) {
       const fp = fallingPetals[i];
       const progress = (fp.yOffset + fallElapsed * fp.speed) % 1.0;
       const py = fallTop - progress * fallSpan;
-      const px = fp.xNorm * halfWorldW * 0.96 + Math.sin(t * fp.swayFreq + fp.phase) * fp.swayAmp;
+      const px = fp.xNorm * halfWorldW * 0.96 + Math.sin(t * fp.swayFreq + fp.phase) * fp.swayAmp + windX * 0.65;
       const pz = fp.z0 + Math.cos(t * fp.swayFreq * 0.8 + fp.phase) * 0.08;
 
       const spin = t * fp.spinSpeed + fp.phase;
@@ -1120,6 +1154,18 @@ function drawSingleRoseScene(t, fadeOut) {
         }
       }
     }
+  }
+
+  // 4. Interactive cursor ASCII spark trail
+  for (let i = cursorSparks.length - 1; i >= 0; i--) {
+    const sp = cursorSparks[i];
+    sp.life -= 0.016;
+    if (sp.life <= 0) {
+      cursorSparks.splice(i, 1);
+      continue;
+    }
+    const k = clamp(sp.life / 0.45, 0, 1);
+    plotCell(sp.col, sp.row, -0.2, sp.ch, Math.round(255 * k), Math.round(90 * k), Math.round(120 * k));
   }
 
   drawTapRoseAsciiPrompt(t, fadeOut);
