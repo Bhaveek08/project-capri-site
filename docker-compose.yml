@@ -1,0 +1,117 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+      - capri_uploads:/var/lib/capri/uploads:ro
+    depends_on:
+      - api-1
+      - api-2
+    networks:
+      - capri_net
+
+  api-1:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${APP_DB_USER:?APP_DB_USER required}:${APP_DB_PASSWORD:?APP_DB_PASSWORD required}@postgres:5432/${POSTGRES_DB:-capri}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY required}
+      JWT_ISSUER: ${JWT_ISSUER:-project-capri.tech}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-capri-forums}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN required}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-172.16.0.0/12,10.0.0.0/8,127.0.0.1/32}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      UPLOAD_DIR: /var/lib/capri/uploads
+      CAPRI_LLM_URL: ${CAPRI_LLM_URL:-}
+      CAPRI_LLM_KEY: ${CAPRI_LLM_KEY:-}
+      CAPRI_LLM_MODEL: ${CAPRI_LLM_MODEL:-}
+    volumes:
+      - capri_uploads:/var/lib/capri/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - capri_net
+
+  api-2:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${APP_DB_USER:?APP_DB_USER required}:${APP_DB_PASSWORD:?APP_DB_PASSWORD required}@postgres:5432/${POSTGRES_DB:-capri}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY required}
+      JWT_ISSUER: ${JWT_ISSUER:-project-capri.tech}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-capri-forums}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN required}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-172.16.0.0/12,10.0.0.0/8,127.0.0.1/32}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      UPLOAD_DIR: /var/lib/capri/uploads
+      CAPRI_LLM_URL: ${CAPRI_LLM_URL:-}
+      CAPRI_LLM_KEY: ${CAPRI_LLM_KEY:-}
+      CAPRI_LLM_MODEL: ${CAPRI_LLM_MODEL:-}
+    volumes:
+      - capri_uploads:/var/lib/capri/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - capri_net
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-capri}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+    volumes:
+      - capri_pg:/var/lib/postgresql/data
+      - ./server/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-capri}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - capri_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD required}", "--appendonly", "yes"]
+    volumes:
+      - capri_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - capri_net
+
+volumes:
+  capri_pg:
+  capri_redis:
+  capri_uploads:
+
+networks:
+  capri_net:
+    driver: bridge

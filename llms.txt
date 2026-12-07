@@ -1,15 +1,16 @@
 # Project Capri (Capricorn)
 
-> Project Capri is a personal AI personality construct project and Discord bot ("Capri // Chaos in Code") running local 4B Core inference, paired with an interactive 3D ASCII website at https://project-capri.tech/.
+> Project Capri is a personal AI personality construct project and Discord bot ("Capri // Chaos in Code") running local 4B Core inference, paired with an interactive 3D ASCII website and community forums at https://project-capri.tech/.
 
 ## Key Pages
 
 - [Home](https://project-capri.tech/): Interactive 3D ASCII rose, Arasaka override sequence, multi-cursor live portfolio assembly, and Project Capri overview.
-- [Privacy Policy](https://project-capri.tech/privacy): Data handling for the static website and the Capri Discord bot (strictly necessary functional cookies/session state only; zero ad trackers; local AI inference).
+- [Forums](https://project-capri.tech/forums): Community discussions moderated by Moderator Bot Capri (public shaming, doxxing, bad speech, hate crimes, cyberbullying) with authenticated login/2FA.
+- [Profile](https://project-capri.tech/profile): Public user profile cards, bio/banner/avatar editor, and TOTP 2FA security controls.
+- [Privacy Policy](https://project-capri.tech/privacy): Data handling for the website and the Capri Discord bot.
 - [Terms of Use](https://project-capri.tech/terms): Scope of service, AI disclaimers, acceptable use, intellectual property, and non-affiliation notice.
 
 ## Technical Summary
 
-- Static site hosted via GitHub Pages with custom domain `project-capri.tech` and HTTPS enforced.
-- Zero backend database, zero user forms, zero tracking scripts, strict Content Security Policy, and Subresource Integrity on CDN scripts.
+- Static frontend hosted via GitHub Pages (`project-capri.tech`) paired with a Dockerized Node.js + PostgreSQL (RLS + security_invoker views) + Redis + Nginx reverse-proxy/load-balanced backend (`server/` & `infra/`).
 - Source repository: https://github.com/Bhaveek08/project-capri-site

@@ -1,4 +1,4 @@
-name: Verify Static Site
+name: Verify Static Site & Backend Security
 
 on:
   push:
@@ -19,24 +19,28 @@ jobs:
           node -e '
             const fs = require("fs");
             const vm = require("vm");
-            for (const js of ["boot.js", "cookies.js", "builder.js", "sketch.js"]) {
+            for (const js of ["boot.js", "cookies.js", "api.js", "builder.js", "sketch.js", "forums.js", "profile.js"]) {
               new vm.Script(fs.readFileSync(js, "utf8"), { filename: js });
             }
-            for (const html of ["index.html", "privacy.html", "terms.html", "404.html"]) {
+            for (const html of ["index.html", "forums.html", "profile.html", "privacy.html", "terms.html", "404.html"]) {
               const src = fs.readFileSync(html, "utf8");
               if (!src.includes("Content-Security-Policy")) throw new Error("Missing CSP in " + html);
               if (src.includes("innerHTML")) throw new Error("Avoid innerHTML in " + html);
             }
             const index = fs.readFileSync("index.html", "utf8");
             if (!index.includes("integrity=\"sha512-")) throw new Error("Missing SRI hash on p5 CDN script");
-            if (!index.includes("<meta name=\"description\"") && !index.includes("name=\"description\"")) throw new Error("Missing meta description");
+            if (!index.includes("name=\"description\"")) throw new Error("Missing meta description");
             if (!index.includes("rel=\"canonical\"")) throw new Error("Missing canonical link");
-            for (const req of ["CNAME", "robots.txt", "sitemap.xml", "llms.txt", ".nojekyll", ".well-known/security.txt"]) {
+            for (const req of ["CNAME", "robots.txt", "sitemap.xml", "llms.txt", ".nojekyll", ".well-known/security.txt", "docker-compose.yml", "infra/nginx.conf"]) {
               if (!fs.existsSync(req)) throw new Error("Missing required file: " + req);
             }
-            for (const js of ["cookies.js", "builder.js"]) {
+            for (const js of ["cookies.js", "api.js", "builder.js", "forums.js", "profile.js"]) {
               const src = fs.readFileSync(js, "utf8");
               if (/\binnerHTML\b|\beval\b|\bFunction\b/.test(src)) throw new Error("Unsafe sink in " + js);
             }
-            console.log("All static security, SEO, and syntax checks passed.");
+            console.log("All frontend static checks passed.");
           '
+      - name: Install backend deps and run security test suite
+        run: |
+          npm --prefix server ci || npm --prefix server install
+          npm --prefix server test

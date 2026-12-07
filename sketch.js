@@ -541,20 +541,6 @@ function shouldAutoRunBuilderOnHash() {
 }
 
 function initPortfolioUI() {
-  const replayBtn = document.getElementById("btn-replay-rose");
-  const footerReplay = document.getElementById("btn-footer-replay");
-  const footerRebuild = document.getElementById("btn-footer-rebuild");
-  if (replayBtn) replayBtn.addEventListener("click", resetToRose);
-  if (footerReplay) footerReplay.addEventListener("click", resetToRose);
-  if (footerRebuild) {
-    footerRebuild.addEventListener("click", () => {
-      if (stage === "portfolio" && window.CapriBuilder) {
-        window.scrollTo(0, 0);
-        window.CapriBuilder.play();
-      }
-    });
-  }
-
   window.addEventListener("hashchange", () => {
     if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
       clearLoginTimers();
@@ -720,12 +706,7 @@ function windowResized() {
 
 function keyPressed() {
   if (keyIsDown(CONTROL) || keyIsDown(ALT)) return;
-  if (key === "r" || key === "R") {
-    resetToRose();
-  } else if ((key === "b" || key === "B") && stage === "portfolio" && window.CapriBuilder) {
-    window.scrollTo(0, 0);
-    window.CapriBuilder.play();
-  } else if (key === " " && stage === "rose") {
+  if (key === " " && stage === "rose") {
     isPaused = !isPaused;
     return false;
   }

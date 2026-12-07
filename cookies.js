@@ -229,11 +229,6 @@
         showBanner(true);
       });
     }
-
-    const replayBtn = document.getElementById("btn-replay-rose");
-    const footerReplay = document.getElementById("btn-footer-replay");
-    if (replayBtn) replayBtn.addEventListener("click", hideBanner);
-    if (footerReplay) footerReplay.addEventListener("click", hideBanner);
   }
 
   window.addEventListener("capri:portfolio-ready", () => {

@@ -1,0 +1,16 @@
+{
+  "name": "capri-forum-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hardened backend API for Project Capri forums, auth, profiles, and Capri Moderator.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "redis": "^4.7.0",
+    "ws": "^8.18.0"
+  }
+}
