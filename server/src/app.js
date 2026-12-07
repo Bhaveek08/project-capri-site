@@ -25,7 +25,8 @@ const {
 const { validateAndCleanImage, saveUpload } = require("./security/uploads");
 const { getClientIp } = require("./security/ip");
 const { checkHttpSecurityGuards } = require("./security/guards");
-const { moderateContent, checkTopicSection } = require("./moderation/capriMod");
+const { verifyHttpsWebsiteSafe } = require("./security/urlSafety");
+const { moderateContent, checkTopicSection, checkIdentityName } = require("./moderation/capriMod");
 
 function parseCookies(header) {
   const out = Object.create(null);
@@ -338,6 +339,24 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
           });
         }
 
+        const nameCheck = checkIdentityName(username, displayName, { adminUsername: config.adminUsername });
+        if (!nameCheck.ok) {
+          await store.addModerationEvent({
+            userId: null,
+            username: cleanText(username, 16) || "blocked_reg",
+            targetType: "registration_name",
+            decision: "block",
+            severity: "high",
+            categories: nameCheck.categories,
+            reason: nameCheck.reason,
+            strikeDelta: 0,
+          });
+          return sendJson(req, res, 400, {
+            error: "[CAPRI_MOD] " + nameCheck.reason,
+            categories: nameCheck.categories,
+          });
+        }
+
         const modCheck = await moderateContent(username + " " + displayName, config);
         if (modCheck.decision === "block") {
           return sendJson(req, res, 400, {
@@ -620,7 +639,30 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
         if (body.websiteUrl !== undefined) {
           const safe = sanitizeSafeUrl(body.websiteUrl, false);
           if (safe === null) {
-            return sendJson(req, res, 400, { error: "Website URL must be a valid https:// URL." });
+            return sendJson(req, res, 400, { error: "Website URL must be a valid, safe https:// URL (no shorteners, IPs, or unsafe links)." });
+          }
+          if (safe) {
+            const siteCheck = await verifyHttpsWebsiteSafe(safe, {
+              skipLiveCheck: config.skipUrlLiveCheck,
+              config,
+            });
+            if (!siteCheck.safe) {
+              await store.addModerationEvent({
+                userId: auth.user.id,
+                username: auth.user.username,
+                targetType: "profile_website",
+                targetId: auth.user.id,
+                decision: "block",
+                severity: "high",
+                categories: ["unsafe_website"],
+                reason: siteCheck.reason,
+                strikeDelta: 1,
+              });
+              return sendJson(req, res, 422, {
+                error: "[CAPRI_MOD] Unsafe website blocked: " + siteCheck.reason,
+                categories: ["unsafe_website"],
+              });
+            }
           }
           patch.websiteUrl = safe;
         }
@@ -629,6 +671,18 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
           if (safe === null) {
             return sendJson(req, res, 400, { error: "Invalid avatar URL." });
           }
+          if (safe && safe.startsWith("https://")) {
+            const siteCheck = await verifyHttpsWebsiteSafe(safe, {
+              skipLiveCheck: config.skipUrlLiveCheck,
+              config,
+            });
+            if (!siteCheck.safe) {
+              return sendJson(req, res, 422, {
+                error: "[CAPRI_MOD] Unsafe avatar URL blocked: " + siteCheck.reason,
+                categories: ["unsafe_website"],
+              });
+            }
+          }
           patch.avatarUrl = safe;
         }
         if (body.bannerUrl !== undefined) {
@@ -636,7 +690,42 @@ function createApp({ config, store, rateLimiter, wsHub = null }) {
           if (safe === null) {
             return sendJson(req, res, 400, { error: "Invalid banner URL." });
           }
+          if (safe && safe.startsWith("https://")) {
+            const siteCheck = await verifyHttpsWebsiteSafe(safe, {
+              skipLiveCheck: config.skipUrlLiveCheck,
+              config,
+            });
+            if (!siteCheck.safe) {
+              return sendJson(req, res, 422, {
+                error: "[CAPRI_MOD] Unsafe banner URL blocked: " + siteCheck.reason,
+                categories: ["unsafe_website"],
+              });
+            }
+          }
           patch.bannerUrl = safe;
+        }
+
+        if (patch.username !== undefined || patch.displayName !== undefined) {
+          const nameCheck = checkIdentityName(patch.username || "", patch.displayName || "", {
+            adminUsername: auth.user.role === "admin" ? config.adminUsername : "",
+          });
+          if (!nameCheck.ok) {
+            await store.addModerationEvent({
+              userId: auth.user.id,
+              username: auth.user.username,
+              targetType: "profile_name",
+              targetId: auth.user.id,
+              decision: "block",
+              severity: "high",
+              categories: nameCheck.categories,
+              reason: nameCheck.reason,
+              strikeDelta: 1,
+            });
+            return sendJson(req, res, 422, {
+              error: "[CAPRI_MOD] Profile update blocked: " + nameCheck.reason,
+              categories: nameCheck.categories,
+            });
+          }
         }
 
         const modText = [patch.username, patch.displayName, patch.bio, patch.statusText, patch.accentTag]

@@ -4,7 +4,11 @@
 // 1. Blocks hate crimes / hate speech, cyberbullying, public shaming, and bad speech
 // 2. Strictly blocks ANY sharing of personal information (emails, phones, SSNs, addresses, cards)
 // 3. Checks whether a forum thread is placed in the right category/section
-// 4. Optional LLM second-pass via env vars (zero hardcoded keys)
+// 4. Verifies HTTPS websites & blocks unsafe/phishing/shortener/non-HTTPS links
+// 5. Blocks illegal, abusive, NSFW, or staff-impersonating usernames & display names
+// 6. Optional LLM second-pass via env vars (zero hardcoded keys)
+
+const { extractUrlsFromText, verifyHttpsWebsiteSafe } = require("../security/urlSafety");
 
 const LEET_MAP = {
   "0": "o",
@@ -20,7 +24,26 @@ const LEET_MAP = {
   "+": "t",
   "8": "b",
   "9": "g",
+  // Common Cyrillic / Greek homoglyphs used for name-filter bypasses
+  "\u0430": "a",
+  "\u0435": "e",
+  "\u043e": "o",
+  "\u0440": "p",
+  "\u0441": "c",
+  "\u0445": "x",
+  "\u0456": "i",
+  "\u0443": "y",
+  "\u043a": "k",
+  "\u0442": "t",
+  "\u043d": "h",
+  "\u0432": "b",
+  "\u043c": "m",
+  "\u03b1": "a",
+  "\u03bf": "o",
+  "\u03b5": "e",
 };
+
+const BIDI_OR_ZERO_WIDTH_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
 
 const HATE_TERMS = [
   "bmlnZ2Vy",
@@ -89,6 +112,121 @@ const BAD_SPEECH_TERMS = [
   "piece of shit",
   "dumbass",
 ];
+
+// Reserved impersonation names blocked in usernames & display names (tokens or compact forms)
+const RESERVED_IDENTITY_TOKENS = new Set([
+  "admin",
+  "administrator",
+  "sysadmin",
+  "moderator",
+  "mod",
+  "staff",
+  "official",
+  "support",
+  "system",
+  "root",
+  "superuser",
+  "owner",
+  "founder",
+  "caprimod",
+  "capribot",
+  "capriadmin",
+  "arasakaadmin",
+  "arasakamod",
+  "arasakastaff",
+  "null",
+  "undefined",
+  "anonymous",
+  "deleted",
+]);
+
+const RESERVED_IDENTITY_SUBSTRINGS = [
+  "caprimod",
+  "capribot",
+  "capriadmin",
+  "arasakaadmin",
+  "arasakamod",
+  "arasakastaff",
+  "moderator",
+  "administrator",
+  "sysadmin",
+];
+
+// Illegal, extremist, CSAM, drug, cybercrime, or explicit profanity terms forbidden in names
+const ILLEGAL_OR_BAD_NAME_SUBSTRINGS = [
+  "pedophile",
+  "paedophile",
+  "lolicon",
+  "shotacon",
+  "rapist",
+  "necrophile",
+  "zoophile",
+  "bestiality",
+  "alqaeda",
+  "taliban",
+  "hitler",
+  "whitepower",
+  "neonazi",
+  "terrorist",
+  "schoolshooter",
+  "massshooter",
+  "bombmaker",
+  "fentanyl",
+  "methamphetamine",
+  "cocaine",
+  "heroin",
+  "darknetmarket",
+  "carding",
+  "cvvshop",
+  "doxbin",
+  "doxxer",
+  "swatter",
+  "ransomware",
+  "keylogger",
+  "infostealer",
+  "serialkiller",
+  "kill_yourself",
+  "killyourself",
+  "motherfucker",
+  "bullshit",
+  "fuck",
+  "bitch",
+  "cunt",
+  "whore",
+  "slut",
+  "asshole",
+  "bastard",
+  "dickhead",
+  "cocksucker",
+  "pussy",
+  "porn",
+  "hentai",
+  "onlyfans",
+  "dildo",
+  "blowjob",
+  "handjob",
+];
+
+// Ambiguous short tokens matched strictly on delimited tokens (never inside unrelated words)
+const ILLEGAL_OR_BAD_NAME_TOKENS = new Set([
+  "pedo",
+  "csam",
+  "cp",
+  "rape",
+  "isis",
+  "nazi",
+  "kkk",
+  "meth",
+  "shit",
+  "fuk",
+  "fuck",
+  "cock",
+  "dick",
+  "ass",
+  "nsfw",
+  "kys",
+  "doxx",
+]);
 
 const SECTION_KEYWORDS = {
   TECH: [
@@ -366,8 +504,139 @@ async function optionalLlmCheck(text, config) {
   }
 }
 
+/**
+ * Validates username & display name against illegal, offensive, spoofing, PII, and impersonation rules.
+ */
+function checkIdentityName(username = "", displayName = "", options = {}) {
+  const adminAllow = String(options.adminUsername || "").trim().toLowerCase();
+  const fields = [
+    { label: "Username", val: String(username || "") },
+    { label: "Display name", val: String(displayName || "") },
+  ];
+
+  for (let f = 0; f < fields.length; f++) {
+    const raw = fields[f].val.trim();
+    if (!raw) continue;
+
+    if (BIDI_OR_ZERO_WIDTH_RE.test(raw)) {
+      return {
+        ok: false,
+        categories: ["unsafe_name"],
+        reason: `${fields[f].label} cannot contain invisible or directional spoofing characters.`,
+      };
+    }
+
+    if (/[<>]/.test(raw) || extractUrlsFromText(raw).length > 0) {
+      return {
+        ok: false,
+        categories: ["unsafe_name"],
+        reason: `${fields[f].label} cannot contain links or HTML tags.`,
+      };
+    }
+
+    const pii = detectPersonalInfo(raw);
+    if (pii.length > 0) {
+      return {
+        ok: false,
+        categories: ["personal_info", "unsafe_name"],
+        reason: `${fields[f].label} cannot contain personal info (${pii.join(", ")}).`,
+      };
+    }
+
+    const { mapped, collapsed } = normalizeForScan(raw);
+    const alnumOnly = collapsed.replace(/[^a-z0-9]/g, "");
+    const mappedCompact = mapped.replace(/[^a-z0-9]/g, "");
+    const tokens = tokenizeWords(mapped);
+
+    if (alnumOnly.length < 2) {
+      return {
+        ok: false,
+        categories: ["unsafe_name"],
+        reason: `${fields[f].label} must contain at least 2 alphanumeric characters.`,
+      };
+    }
+
+    // Exempt configured admin handle/display match only for its exact reserved word check if needed
+    const isAdminHandle = adminAllow && raw.toLowerCase() === adminAllow;
+
+    if (!isAdminHandle) {
+      for (let i = 0; i < tokens.length; i++) {
+        if (RESERVED_IDENTITY_TOKENS.has(tokens[i])) {
+          return {
+            ok: false,
+            categories: ["impersonation", "unsafe_name"],
+            reason: `${fields[f].label} cannot impersonate staff or reserved system roles ('${tokens[i]}').`,
+          };
+        }
+      }
+      for (let i = 0; i < RESERVED_IDENTITY_SUBSTRINGS.length; i++) {
+        const resWord = RESERVED_IDENTITY_SUBSTRINGS[i];
+        if (alnumOnly.includes(resWord) || mappedCompact.includes(resWord)) {
+          return {
+            ok: false,
+            categories: ["impersonation", "unsafe_name"],
+            reason: `${fields[f].label} uses a reserved staff or moderator term.`,
+          };
+        }
+      }
+    }
+
+    for (let i = 0; i < HATE_TERMS.length; i++) {
+      if (alnumOnly.includes(HATE_TERMS[i]) || mappedCompact.includes(HATE_TERMS[i])) {
+        return {
+          ok: false,
+          categories: ["hate_speech", "unsafe_name"],
+          reason: `${fields[f].label} contains prohibited hate speech.`,
+        };
+      }
+    }
+
+    for (let i = 0; i < tokens.length; i++) {
+      if (ILLEGAL_OR_BAD_NAME_TOKENS.has(tokens[i])) {
+        return {
+          ok: false,
+          categories: ["bad_name", "unsafe_name"],
+          reason: `${fields[f].label} contains illegal or inappropriate language.`,
+        };
+      }
+    }
+
+    for (let i = 0; i < ILLEGAL_OR_BAD_NAME_SUBSTRINGS.length; i++) {
+      const bad = ILLEGAL_OR_BAD_NAME_SUBSTRINGS[i].replace(/[^a-z0-9]/g, "");
+      if (alnumOnly.includes(bad) || mappedCompact.includes(bad)) {
+        return {
+          ok: false,
+          categories: ["bad_name", "unsafe_name"],
+          reason: `${fields[f].label} violates Arasaka naming safety rules.`,
+        };
+      }
+    }
+  }
+
+  return { ok: true, categories: [], reason: "" };
+}
+
 async function moderateContent(text, config = {}) {
   const base = deterministicModerate(text);
+  const urls = extractUrlsFromText(text);
+  for (let i = 0; i < urls.length; i++) {
+    const urlCheck = await verifyHttpsWebsiteSafe(urls[i], {
+      skipLiveCheck: Boolean(config && config.skipUrlLiveCheck),
+      config,
+    });
+    if (!urlCheck.safe) {
+      const cats = Array.from(new Set([...base.categories, "unsafe_website"]));
+      const reasons = [...base.reasons, "Unsafe link blocked: " + urlCheck.reason];
+      return {
+        decision: "block",
+        severity: base.severity === "critical" ? "critical" : "high",
+        categories: cats,
+        reasons,
+        strikeDelta: Math.max(base.strikeDelta, 1),
+      };
+    }
+  }
+
   if (base.decision === "block") {
     return base;
   }
@@ -384,4 +653,9 @@ async function moderateContent(text, config = {}) {
   return base;
 }
 
-module.exports = { moderateContent, deterministicModerate, checkTopicSection };
+module.exports = {
+  moderateContent,
+  deterministicModerate,
+  checkTopicSection,
+  checkIdentityName,
+};

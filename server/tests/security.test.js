@@ -13,12 +13,13 @@ const { hashPassword, verifyPassword, encryptSecret, decryptSecret } = require("
 const { signJwt, verifyJwt } = require("../src/security/jwt");
 const { generateTotpSecret, hotpAtStep, verifyTotpCode } = require("../src/security/totp");
 const { safeJsonParse, sanitizeSafeUrl } = require("../src/security/sanitize");
+const { isPrivateOrReservedIp, inspectUrlLexicalSafety } = require("../src/security/urlSafety");
 const { validateAndCleanImage } = require("../src/security/uploads");
 const { getClientIp } = require("../src/security/ip");
 const { assertVerifiedExternalIdentity } = require("../src/security/guards");
 const { RateLimiter } = require("../src/security/rateLimit");
 const { MemoryStore } = require("../src/store/memoryStore");
-const { moderateContent } = require("../src/moderation/capriMod");
+const { moderateContent, checkIdentityName } = require("../src/moderation/capriMod");
 const { attachWebSocketServer } = require("../src/ws");
 const { createApp } = require("../src/app");
 
@@ -30,6 +31,7 @@ async function createTestHarness() {
     TRUSTED_PROXY_CIDRS: "10.0.0.0/8",
     COOKIE_SECURE: "false",
     SKIP_EMAIL_MX_CHECK: "true",
+    SKIP_URL_LIVE_CHECK: "true",
   });
   const store = new MemoryStore();
   await store.init();
@@ -428,6 +430,121 @@ test("Full E2E: Auth, 2FA, SQLi, Brute-force, Smuggling/Cache guards, Profiles, 
       body: { identifier: "lock_target", password: "Omega77!Cipher#99" },
     });
     assert.equal(locked.status, 423);
+  } finally {
+    await srv.close();
+  }
+});
+
+test("Capri Bot blocks unsafe HTTPS websites and illegal/bad usernames & display names", async () => {
+  // SSRF / private IP checks
+  assert.equal(isPrivateOrReservedIp("127.0.0.1"), true);
+  assert.equal(isPrivateOrReservedIp("10.0.0.5"), true);
+  assert.equal(isPrivateOrReservedIp("169.254.169.254"), true);
+  assert.equal(isPrivateOrReservedIp("::ffff:192.168.1.1"), true);
+  assert.equal(isPrivateOrReservedIp("93.184.216.34"), false);
+
+  // Lexical HTTPS URL safety checks
+  assert.equal(inspectUrlLexicalSafety("http://example.com").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://127.0.0.1/admin").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://grabify.link/abc12").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://bit.ly/3phish").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://evil.com/payload.exe").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://xn--pple-43d.com").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://trusted.com@evil.com").safe, false);
+  assert.equal(inspectUrlLexicalSafety("https://project-capri.tech/").safe, true);
+
+  // Identity name screening (illegal, bad speech, impersonation, spoofing)
+  assert.equal(checkIdentityName("capri_mod", "Helper").ok, false);
+  assert.equal(checkIdentityName("admin_99", "Regular").ok, false);
+  assert.equal(checkIdentityName("good_user", "Official Moderator").ok, false);
+  assert.equal(checkIdentityName("good_user", "Аdmіn").ok, false); // Cyrillic homoglyph spoof
+  assert.equal(checkIdentityName("fuck_all", "User").ok, false);
+  assert.equal(checkIdentityName("terrorist_9", "Clean Name").ok, false);
+  assert.equal(checkIdentityName("clean_user", "Zero\u200BWidth").ok, false);
+  assert.equal(checkIdentityName("modern_dev", "Modern Developer").ok, true);
+
+  const srv = await createTestHarness();
+  try {
+    // Registration rejects bad/illegal/impersonating usernames
+    for (const badName of ["admin", "capri_mod", "nazi_user", "fuck_off_1", "pedophile"]) {
+      const r = await srv.request("POST", "/api/auth/register", {
+        headers: { "Content-Type": "application/json" },
+        body: {
+          username: badName,
+          email: "clean1@gmail.com",
+          password: "Delta99!Shield#26",
+        },
+      });
+      assert.equal(r.status, 400, `Expected 400 for bad username ${badName}`);
+    }
+
+    // Registration rejects bad displayName even with clean username
+    const badDisplay = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: {
+        username: "clean_member",
+        displayName: "System Administrator",
+        email: "clean2@gmail.com",
+        password: "Delta99!Shield#26",
+      },
+    });
+    assert.equal(badDisplay.status, 400);
+
+    // Clean user registers successfully
+    const okReg = await srv.request("POST", "/api/auth/register", {
+      headers: { "Content-Type": "application/json" },
+      body: {
+        username: "modern_dev",
+        displayName: "Modern Dev",
+        email: "modern@gmail.com",
+        password: "Delta99!Shield#26",
+      },
+    });
+    assert.equal(okReg.status, 201);
+    const tok = okReg.json().token;
+
+    // Profile edit blocks unsafe HTTPS websiteUrl (shortener / IP logger / .exe) & bad display name
+    for (const unsafeUrl of [
+      "https://grabify.link/track1",
+      "https://bit.ly/hidden",
+      "https://evil.example/dropper.exe",
+      "https://127.0.0.1/secret",
+    ]) {
+      const res = await srv.request("PATCH", "/api/profile", {
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+        body: { websiteUrl: unsafeUrl },
+      });
+      assert.equal(res.status, 400, `Expected unsafe URL ${unsafeUrl} to be blocked`);
+    }
+
+    const badProfileName = await srv.request("PATCH", "/api/profile", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+      body: { displayName: "Arasaka Admin Official" },
+    });
+    assert.equal(badProfileName.status, 422);
+
+    // Forum thread blocks unsafe HTTPS website link & non-HTTPS link inside thread body
+    const badLinkThread = await srv.request("POST", "/api/threads", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+      body: {
+        category: "GENERAL",
+        title: "Check out this link",
+        body: "Visit https://grabify.link/abc123 for a surprise!",
+      },
+    });
+    assert.equal(badLinkThread.status, 422);
+    assert.ok(badLinkThread.json().categories.includes("unsafe_website"));
+
+    // Safe HTTPS link passes Capri Bot
+    const safeLinkThread = await srv.request("POST", "/api/threads", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+      body: {
+        category: "GENERAL",
+        title: "Official Site Reference",
+        body: "Explore the project overview at https://project-capri.tech/ for details.",
+      },
+    });
+    assert.equal(safeLinkThread.status, 201);
   } finally {
     await srv.close();
   }

@@ -67,6 +67,8 @@ function loadConfig(overrides = {}) {
     adminUsername: (env.ADMIN_USERNAME || "zipi").trim().toLowerCase(),
     skipEmailMxCheck: env.SKIP_EMAIL_MX_CHECK === "true",
     serveStatic: env.SERVE_STATIC === "true",
+    skipUrlLiveCheck: env.SKIP_URL_LIVE_CHECK === "true",
+    safeBrowsingKey: env.SAFE_BROWSING_KEY || "",
     capriLlmUrl: env.CAPRI_LLM_URL || "",
     capriLlmKey: env.CAPRI_LLM_KEY || "",
     capriLlmModel: env.CAPRI_LLM_MODEL || "",

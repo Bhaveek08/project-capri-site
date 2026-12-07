@@ -48,7 +48,7 @@
       $("auth-error"),
       backendOnline
         ? ""
-        : "Forums API backend is not yet connected to this domain. Open http://localhost:3000/forums locally or deploy render.yaml to enable live registration & login."
+        : "project-capri.tech is hosted on GitHub Pages (static files only), so server logins cannot run here yet. Open http://localhost:3000/forums on your PC to run the live backend & Capri Bot, or connect a hosted API URL via capri-api-base."
     );
     if (tab === "register") {
       hide($("form-login"));
@@ -174,7 +174,7 @@
     const empty = document.createElement("div");
     empty.className = "f-empty";
     empty.textContent =
-      "Arasaka Forums API is starting or not yet deployed. Review the Forum Rules on the right, or deploy the backend service to start discussions.";
+      "Read-only preview on GitHub Pages: live accounts, threads, and Capri Bot run on a Node.js backend (working locally at http://localhost:3000/forums; deploy render.yaml to enable live logins on project-capri.tech).";
     container.appendChild(empty);
   }
 

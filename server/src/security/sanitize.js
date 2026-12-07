@@ -1,6 +1,7 @@
 "use strict";
 
 const dns = require("dns").promises;
+const { inspectUrlLexicalSafety } = require("./urlSafety");
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ALLOWED_CATEGORIES = new Set(["GENERAL", "TECH", "SHOWCASE", "SUPPORT"]);
@@ -163,14 +164,8 @@ function sanitizeSafeUrl(raw, allowRelativeUploads = false) {
   if (allowRelativeUploads && /^\/uploads\/[a-f0-9-]+\.(?:png|jpg|webp|gif)$/.test(trimmed)) {
     return trimmed;
   }
-  try {
-    const u = new URL(trimmed);
-    if (u.protocol !== "https:") return null;
-    if (u.username || u.password) return null;
-    return u.toString();
-  } catch {
-    return null;
-  }
+  const check = inspectUrlLexicalSafety(trimmed);
+  return check.safe ? check.url : null;
 }
 
 function normalizeCategory(cat) {

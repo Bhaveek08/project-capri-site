@@ -102,7 +102,7 @@
 
     if (path.startsWith("/api/") && !hasConfiguredBackend()) {
       const err = new Error(
-        "Forums backend API is not yet linked to project-capri.tech. Deploy render.yaml and set capri-api-base, or open http://localhost:3000/forums locally."
+        "project-capri.tech runs on static GitHub Pages hosting (no live Node.js server). Open http://localhost:3000/forums locally to use the live database & Capri Bot, or link a deployed API server via capri-api-base."
       );
       err.status = 503;
       throw err;
