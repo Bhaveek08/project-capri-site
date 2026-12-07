@@ -928,3 +928,153 @@ body.portfolio-active::before {
     min-height: 38px;
   }
 }
+
+/* ============================================================
+   MULTI-CURSOR COLLABORATIVE PORTFOLIO ASSEMBLY
+   ============================================================ */
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+html.portfolio-building .portfolio,
+body.portfolio-building .portfolio {
+  transform: translateY(0);
+  transition: none;
+}
+
+html.portfolio-building [data-build].mc-pending,
+body.portfolio-building [data-build].mc-pending {
+  opacity: 0;
+}
+
+html.portfolio-building [data-build].mc-wip,
+body.portfolio-building [data-build].mc-wip {
+  opacity: 1;
+}
+
+html.portfolio-building [data-build].mc-built,
+body.portfolio-building [data-build].mc-built {
+  opacity: 1;
+  transition: opacity 0.14s ease-out;
+}
+
+.build-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  z-index: 42;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.build-stage.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mc-seed {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  padding: 5px 10px;
+  border: 1px dashed var(--red-bright);
+  background: rgba(7, 4, 5, 0.92);
+  color: var(--red-bright);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  box-shadow: 0 0 20px rgba(230, 0, 24, 0.35);
+}
+
+.mc-frame {
+  position: fixed;
+  border: 1px solid var(--red-bright);
+  background: rgba(230, 0, 24, 0.025);
+  transform-origin: top left;
+  opacity: 0;
+}
+
+.mc-frame-tag {
+  position: absolute;
+  left: -1px;
+  top: -17px;
+  padding: 1px 5px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: #070405;
+  white-space: nowrap;
+}
+
+.mc-handle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #070405;
+  border: 1px solid var(--red-bright);
+}
+
+.mc-handle-tl { left: -3px; top: -3px; }
+.mc-handle-tr { right: -3px; top: -3px; }
+.mc-handle-bl { left: -3px; bottom: -3px; }
+.mc-handle-br { right: -3px; bottom: -3px; }
+
+.mc-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+  transform-origin: top left;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72));
+}
+
+.mc-arrow {
+  width: 15px;
+  height: 19px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.mc-tag {
+  margin-top: 12px;
+  padding: 1px 5px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.mc-click {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--red-bright);
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: mcClickPulse 0.42s ease-out forwards;
+}
+
+@keyframes mcClickPulse {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-stage {
+    display: none;
+  }
+}

@@ -1,0 +1,5 @@
+Contact: https://github.com/Bhaveek08/project-capri-site/issues
+Expires: 2027-12-07T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://project-capri.tech/.well-known/security.txt
+Policy: https://project-capri.tech/terms

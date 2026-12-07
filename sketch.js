@@ -560,15 +560,24 @@ function setup() {
 
   if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
     stage = "portfolio";
-    showPortfolioLayer(true);
+    showPortfolioLayer(true, false, true);
   }
 }
 
 function initPortfolioUI() {
   const replayBtn = document.getElementById("btn-replay-rose");
   const footerReplay = document.getElementById("btn-footer-replay");
+  const footerRebuild = document.getElementById("btn-footer-rebuild");
   if (replayBtn) replayBtn.addEventListener("click", resetToRose);
   if (footerReplay) footerReplay.addEventListener("click", resetToRose);
+  if (footerRebuild) {
+    footerRebuild.addEventListener("click", () => {
+      if (stage === "portfolio" && window.CapriBuilder) {
+        window.scrollTo(0, 0);
+        window.CapriBuilder.play();
+      }
+    });
+  }
 
   window.addEventListener("hashchange", () => {
     if (window.location.hash === "#home" || window.location.hash === "#overview" || window.location.hash === "#top") {
@@ -576,7 +585,7 @@ function initPortfolioUI() {
       stopCapriHack();
       hideLoginPortal();
       stage = "portfolio";
-      showPortfolioLayer(true);
+      showPortfolioLayer(true, false, true);
     }
   });
 }
@@ -736,7 +745,7 @@ function drawHackTransition(dt) {
   if (!hackSwapped && hackTime >= sweepInEnd) {
     hackSwapped = true;
     hideLoginPortal();
-    showPortfolioLayer(false, true);
+    showPortfolioLayer(false, true, true);
   }
 
   hackCtx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
@@ -860,7 +869,7 @@ function drawHackTransition(dt) {
   }
 }
 
-function showPortfolioLayer(skipHistory, fromBreach) {
+function showPortfolioLayer(skipHistory, fromBreach, runBuilder) {
   document.documentElement.classList.add("portfolio-active");
   document.body.classList.add("portfolio-active");
   const port = document.getElementById("portfolio");
@@ -871,12 +880,18 @@ function showPortfolioLayer(skipHistory, fromBreach) {
       setTimeout(() => port.classList.remove("breach-reveal"), 900);
     }
   }
+  if (runBuilder && window.CapriBuilder) {
+    window.CapriBuilder.play();
+  }
   if (!skipHistory && window.location.hash !== "#home") {
     history.replaceState(null, "", "#home");
   }
 }
 
 function resetToRose() {
+  if (window.CapriBuilder) {
+    window.CapriBuilder.stop();
+  }
   clearLoginTimers();
   stopCapriHack();
   hideLoginPortal();
@@ -913,6 +928,9 @@ function keyPressed() {
   if (keyIsDown(CONTROL) || keyIsDown(ALT)) return;
   if (key === "r" || key === "R") {
     resetToRose();
+  } else if ((key === "b" || key === "B") && stage === "portfolio" && window.CapriBuilder) {
+    window.scrollTo(0, 0);
+    window.CapriBuilder.play();
   } else if (key === " " && stage === "rose") {
     isPaused = !isPaused;
     return false;
