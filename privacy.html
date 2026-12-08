@@ -53,7 +53,7 @@
       <article class="legal-doc">
         <a class="back-link" href="./#home">[ &lt;- back ]</a>
         <h1>Privacy Policy</h1>
-        <p class="legal-sub">LAST UPDATED: 7 DECEMBER 2026</p>
+        <p class="legal-sub">LAST UPDATED: 8 DECEMBER 2026</p>
 
         <p>This Privacy Policy governs data handling for this website (project-capri.tech) and the Capri Discord bot.</p>
 
@@ -61,7 +61,9 @@
         <ul>
           <li><b>Hosting:</b> This static site is served over HTTPS via GitHub Pages. GitHub may log standard request metadata (including IP address and user-agent) to deliver and secure the service under GitHub's privacy policy.</li>
           <li><b>External Assets:</b> Fonts and libraries are loaded from Google Fonts and Cloudflare CDN (cdnjs) with Subresource Integrity verification where supported, which receive standard HTTP request metadata (such as your IP address) under their respective privacy policies.</li>
-          <li><b>No Tracking or Ad Pixels:</b> This website uses no advertising pixels, behavioral profiling, third-party analytics, backend databases, or data collection forms.</li>
+          <li><b>No Tracking or Ad Pixels:</b> This website uses no advertising pixels, behavioural profiling, or third-party analytics. The public pages are static files; the only dynamic request they make is described below.</li>
+          <li><b>Live Core Status:</b> The home page periodically requests a small first-party file (<code>status.json</code>) that states whether Capri is currently running. It contains a timestamp and nothing about you, and the request sends no data beyond the standard HTTP metadata already described.</li>
+          <li><b>Forums:</b> The forum and profile pages require an account and are covered separately in section 4. They are served by a separate application that is not enabled on the public site unless stated there.</li>
         </ul>
 
         <h2 id="cookies">2. Cookies &amp; Browser Storage</h2>
@@ -76,20 +78,32 @@
         <ul>
           <li><b>Message Content:</b> Messages directed to the bot (mentions, replies, direct messages, or active channels) are processed to generate responses.</li>
           <li><b>Identifiers:</b> Discord user, server, and channel IDs provided by Discord are used to route responses and operate server features.</li>
-          <li><b>Conversation History:</b> Recent messages with the bot may be retained temporarily in ephemeral context memory to preserve conversational continuity and can be cleared at any time.</li>
+          <li><b>Conversation History:</b> Messages and notes derived from them are stored on the operator's own hardware so the bot can remember a conversation across sessions. This is retained storage, not a session-only buffer: it persists until the operator deletes it or you ask for it to be deleted.</li>
+          <li><b>What Is Not Stored:</b> The bot does not store payment details, government identifiers, or Discord passwords, and it never has access to them.</li>
         </ul>
         <p>AI inference executes locally on the operator's hardware. Data is not sold, rented, or shared with third-party advertisers. Message delivery remains subject to Discord's privacy policy.</p>
 
-        <h2>4. User Rights &amp; Data Deletion</h2>
+        <h2>4. Arasaka Forums Accounts</h2>
+        <p>If you register on the forums, the application stores the following on the operator's infrastructure:</p>
+        <ul>
+          <li><b>Account:</b> Username, email address, display name, and whether the email has been verified.</li>
+          <li><b>Profile:</b> Anything you choose to put there - biography, status text, website link, accent tag, avatar and banner images.</li>
+          <li><b>Credentials:</b> Your password is stored only as a cryptographic hash and is never stored or transmitted in readable form. If you enable two-factor authentication, its secret is stored encrypted.</li>
+          <li><b>Content:</b> Threads and replies you post, including edits, and any images you upload.</li>
+          <li><b>Safety Records:</b> Failed login counts and lockout times, and moderation records (strikes, mutes, suspensions) where applicable.</li>
+        </ul>
+        <p>This data exists to run the account, keep it secure, and moderate the forum. It is not sold, rented, or shared with advertisers. Deleting your account removes your account record and the content attached to it; backups and server logs may retain copies for a short period before they rotate.</p>
+
+        <h2>5. User Rights &amp; Data Deletion</h2>
         <ul>
           <li>You may stop bot data processing at any time by ceasing interaction with the bot or removing it from your server.</li>
           <li>Depending on your jurisdiction (including GDPR or CCPA rights), you may request access to or deletion of temporary conversation context associated with your Discord ID via the bot's official Discord support channel or by opening a privacy request on the <a href="https://github.com/Bhaveek08/project-capri-site/issues" target="_blank" rel="noopener noreferrer">project repository</a>.</li>
         </ul>
 
-        <h2>5. Age Requirement</h2>
+        <h2>6. Age Requirement</h2>
         <p>Users must meet Discord's minimum age requirement (13 years old, or the minimum age required by applicable local law) to use the bot.</p>
 
-        <h2>6. Policy Updates</h2>
+        <h2>7. Policy Updates</h2>
         <p>This policy may be updated at any time. The "Last Updated" date above indicates the effective revision.</p>
       </article>
     </main>

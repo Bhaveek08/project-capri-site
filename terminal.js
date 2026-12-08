@@ -57,6 +57,12 @@
           return;
         }
       }
+      // LIVE, NOT A FIXED STRING. status.js knows whether she is actually awake; this printed
+      // "CORE: AWAKE" whatever the truth was. Falls back to the fixed line if status.js is absent.
+      if (cmd === "status" && window.CapriStatus && typeof window.CapriStatus.line === "function") {
+        appendLine(window.CapriStatus.line(), "ok");
+        return;
+      }
       const reply = RESPONSES[cmd];
       if (reply) {
         for (let i = 0; i < reply.length; i++) {

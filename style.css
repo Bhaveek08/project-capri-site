@@ -709,6 +709,17 @@ body.portfolio-active::before {
   color: var(--red-bright);
 }
 
+/* The badge is read live (status.js), so asleep and unknown must not look like awake. */
+.core-badge--asleep {
+  color: var(--red-deep, #7a1020);
+  opacity: 0.85;
+}
+
+.core-badge--unknown {
+  color: var(--ink-dim, #8a8a8a);
+  opacity: 0.8;
+}
+
 .core-code {
   padding: 22px 20px;
   font-family: var(--mono);

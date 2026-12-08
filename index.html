@@ -171,9 +171,9 @@
           <div class="core-bar" data-build="core-bar">
             <span class="core-dots" aria-hidden="true">[x][-][+]</span>
             <span class="core-file">core.capri</span>
-            <span class="core-badge">[AWAKE]</span>
+            <span class="core-badge" role="status" aria-live="polite">[UNKNOWN]</span>
           </div>
-          <pre class="core-code" data-build="core-code"><span class="k">core</span>.<span class="v">awake</span> <span class="op">=</span> <span class="b">true</span><span class="caret"></span></pre>
+          <pre class="core-code" data-build="core-code"><span class="k">core</span>.<span class="v">awake</span> <span class="op">=</span> <span class="b">unknown</span><span class="caret"></span></pre>
           <div class="core-term-ui">
             <div id="core-term-log" class="core-term-log" aria-live="polite"></div>
             <form id="core-term-form" class="core-term-form">
@@ -206,5 +206,6 @@
   <script src="builder.js?v=4"></script>
   <script src="sketch.js?v=4"></script>
   <script src="terminal.js?v=4"></script>
+  <script src="status.js?v=1"></script>
 </body>
 </html>
