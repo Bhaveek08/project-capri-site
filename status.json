@@ -1,7 +1,7 @@
 {
-  "awake": false,
-  "beat": 1796720300,
+  "awake": true,
+  "beat": 1796758998,
   "stale_after": 4500,
-  "note": "brain stopped",
+  "note": "brain up",
   "writer": "capri-brain"
 }
